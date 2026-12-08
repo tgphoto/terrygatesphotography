@@ -53,7 +53,7 @@ PROBE = r"""
   out.posters = [...document.querySelectorAll('video')].map(v => v.poster);
   out.videos = [...document.querySelectorAll('video')].map(v => ({paused: v.paused, inView: (r => r.top < innerHeight && r.bottom > 0)(rect(v))}));
   out.figures = document.querySelectorAll('main figure').length;
-  out.tags = [...document.querySelectorAll('main .cap-tag')].map(t => t.textContent.trim());
+  out.tags = [...document.querySelectorAll('.cap-tag')].map(t => t.textContent.trim());
   out.motionReady = document.documentElement.classList.contains('motion-ready');
   out.hiddenCaps = [...document.querySelectorAll('.cap')].filter(c => getComputedStyle(c).visibility === 'hidden').length;
   out.current = [...document.querySelectorAll('[aria-current="page"]')].map(a => a.getAttribute('href'));
@@ -100,6 +100,11 @@ def run():
                         page.eval_on_selector("video.loop", "v => v.scrollIntoView({block: 'center'})")
                         page.wait_for_timeout(1500)
                         vid_state = page.eval_on_selector("video.loop", "v => !v.paused")
+                        if mode == "motion":
+                            page.click("figure.fig--loop .loop-toggle")
+                            page.wait_for_timeout(300)
+                            if not page.eval_on_selector("video.loop", "v => v.paused"):
+                                errors.append("Pause button did not pause the loop")
                     page.evaluate("window.scrollTo(0, 0)")
                     page.wait_for_timeout(400)
                     data = page.evaluate(PROBE)
@@ -117,6 +122,9 @@ def run():
                         probs.append("GSAP did not start")
                     if mode != "motion" and data["motionReady"]:
                         probs.append("motion ran in " + mode)
+                    only = {"/photography/": "PHOTO", "/ai-work/": "AI"}.get(path)
+                    if only and any(t != only for t in data["tags"]):
+                        probs.append(f"non-{only} tag on {path}")
                     if data["hiddenCaps"]:
                         probs.append(f"{data['hiddenCaps']} captions still hidden")
                     if vid_state is not None and vid_state != (mode == "motion"):
