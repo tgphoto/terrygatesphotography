@@ -16,7 +16,10 @@ OUT = Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
 PAGES = ["/", "/photography/", "/ai-work/", "/about/"]
 WIDTHS = [390, 820, 1440]
-FORBIDDEN = re.compile(r"photos/(ai-|3d-|360)|studio-07|lifestyle-(02|14|15|16)|ai-0?8\b|ai-16|plate-0[67]")
+FORBIDDEN = re.compile(r"photos/(ai-|3d-|360)|studio-07|lifestyle-(02|14|15|16)|ai-0?8\b|ai-16")
+# Older AI art that Gates cleared (Dec 8, 8:45 AM) for the AI Work page only, nudes included.
+AI_WORK_ONLY = re.compile(r"plate-0[67]|/older-\d")
+OLDER_ART = re.compile(r"/(plate-\d\d|older-\d\d)(?:-\d+)?\.jpg")
 ROOT = Path(__file__).resolve().parent.parent
 _slots_text = (ROOT / "assets" / "slots.js").read_text(encoding="utf-8")
 SLOTS = json.loads(_slots_text[_slots_text.index("["):_slots_text.rindex("]") + 1])
@@ -95,14 +98,20 @@ def static_checks():
     built = [ROOT / p for p in ("index.html", "photography/index.html", "ai-work/index.html", "about/index.html")]
     for f in built + sorted((ROOT / "assets").glob("*")) + [ROOT / "media" / "MANIFEST.md", ROOT / "tools" / "build_pages.py"]:
         text = f.read_text(encoding="utf-8")
-        for word in ("ai-08", "bathhouse"):
+        for word in ("ai-08", "bathhouse", "studio-07"):
             if word in text:
                 probs.append(f"{word} in {f.relative_to(ROOT)}")
     files = [p for p in ROOT.rglob("*ai-08*") if ".git" not in p.parts]
     for p in files:
         if str(p.relative_to(ROOT)) not in OLD_SITE_FILES:
             probs.append(f"file {p.relative_to(ROOT)} exists")
-    print(f"{'PASS' if not probs else 'FAIL'} static: 6 slots in config, no ai-08/bathhouse in pages, assets or media")
+    for f in built:
+        if f.name == "index.html" and f.parent.name != "ai-work" and AI_WORK_ONLY.search(f.read_text(encoding="utf-8")):
+            probs.append(f"older art or plate 06/07 outside AI Work: {f.relative_to(ROOT)}")
+    older = sorted(set(OLDER_ART.findall((ROOT / "ai-work" / "index.html").read_text(encoding="utf-8"))))
+    print(f"{'PASS' if not probs else 'FAIL'} static: 6 slots in config, no ai-08/bathhouse/studio-07 in pages, assets or media; "
+          "older art and plates 06/07 on AI Work only")
+    print(f"     Distorted Beauty / older AI art on /ai-work/ ({len(older)}): {' '.join(older)}")
     for pr in probs:
         print("    -", pr)
     return bool(probs)
@@ -204,7 +213,7 @@ def run():
                     page.evaluate("window.scrollTo(0, 0)")
                     page.wait_for_timeout(400)
                     data = page.evaluate(PROBE)
-                    bad_src = [s for s in data["srcs"] if FORBIDDEN.search(s)]
+                    bad_src = [s for s in data["srcs"] if FORBIDDEN.search(s) or (path != "/ai-work/" and AI_WORK_ONLY.search(s))]
                     probs = list(data["problems"])
                     if data["scrollWidth"] > data["vw"]:
                         probs.append(f"horizontal overflow {data['scrollWidth']} > {data['vw']}")
