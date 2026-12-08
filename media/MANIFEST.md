@@ -8,7 +8,6 @@
 | ai/ai-05.jpg | 1207x1600 | ivory couture gown in a drained algae-green pool under a giant cobweb |
 | ai/ai-06.jpg | 880x1168 | black-and-white trench-coat editorial, courier hands over a glowing moon |
 | ai/ai-07.jpg | 880x1168 | silk column dress on a giant snail in a dentist waiting room |
-| ai/ai-08.jpg | 880x1168 | older model in a leather trench in a steamy bathhouse |
 | ai/ai-09.jpg | 1207x1600 | ivory tuxedo coat before a frozen tidal wave on scaffolding |
 | ai/ai-10.jpg | 880x1168 | cable knit on a stranded fishing boat with a goat |
 | ai/ai-11.jpg | 880x1168 | PLEASE KEEP STILL bathroom, marching grandmothers in velour tracksuits |

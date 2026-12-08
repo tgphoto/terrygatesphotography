@@ -61,7 +61,6 @@ MEDIA = {
     "ai-05": ("media/ai/ai-05.jpg", AI, "Ivory gown, drained pool", "AI image: ivory couture gown in a drained algae-green pool under a giant cobweb", None),
     "ai-06": ("media/ai/ai-06.jpg", AI, "Trench coat, glowing moon", "AI image: black-and-white trench-coat editorial, a courier hands over a glowing moon", None),
     "ai-07": ("media/ai/ai-07.jpg", AI, "Silk column on a giant snail", "AI image: silk column dress on a giant snail in a dentist's waiting room", None),
-    "ai-08": ("media/ai/ai-08.jpg", AI, "Leather trench, bathhouse", "AI image: older model in a leather trench in a steamy bathhouse", None),
     "ai-09": ("media/ai/ai-09.jpg", AI, "Ivory tuxedo, frozen wave", "AI image: ivory tuxedo coat before a frozen tidal wave on scaffolding", None),
     "ai-10": ("media/ai/ai-10.jpg", AI, "Cable knit, stranded boat", "AI image: cable knit on a stranded fishing boat with a goat", None),
     "ai-11": ("media/ai/ai-11.jpg", AI, "Please keep still", "AI image: bathroom with a PLEASE KEEP STILL sign and grandmothers marching in velour tracksuits", None),
@@ -311,10 +310,9 @@ def home():
   {section_head("02", "AI Work", "since 2020", ["Generative AI,", "art directed", "like a campaign."],
                 "<p>AI-generated video for Wynn Las Vegas social channels since 2023. AI film made with Higgsfield and Seedance.</p>", "ai-title")}
   <div class="board">
-    {fig("ai-08", "", "--c:1/6;--pc:1/-1", sizes="(min-width: 768px) 40vw, 84vw", speed="-0.2")}
+    {fig("ai-12", "", "--c:1/6;--pc:1/-1", sizes="(min-width: 768px) 40vw, 84vw", speed="-0.2")}
     {fig("loop-03", "", "--c:7/12;--y:140px;--pc:1/-1")}
-    {fig("ai-12", "", "--c:8/11;--y:40px;--pc:1/5", sizes="(min-width: 768px) 23vw, 56vw", speed="0.3")}
-    {fig("loop-05", "", "--c:2/7;--y:-120px;--pc:2/-1")}
+    {fig("loop-05", "", "--c:3/8;--y:-40px;--pc:2/-1")}
   </div>
   <p class="more"><a class="link" href="/ai-work/">All AI work</a></p>
 </section>
@@ -447,9 +445,8 @@ def ai_work():
         ("ai-09", "--c:7/12;--y:120px;--pc:1/-1", "(min-width: 768px) 38vw, 84vw", "0.2"),
         ("ai-03", "--c:1/4;--pc:1/4", "(min-width: 768px) 23vw, 44vw", None),
         ("ai-10", "--c:5/8;--y:80px;--pc:4/-1", "(min-width: 768px) 23vw, 44vw", "0.3"),
-        ("ai-08", "--c:9/13;--y:-20px;--pc:2/-1", "(min-width: 768px) 30vw, 70vw", None),
-        ("ai-04", "--c:2/5;--y:40px;--pc:1/4", "(min-width: 768px) 23vw, 44vw", None),
-        ("ai-15", "--c:7/10;--y:140px;--pc:4/-1", "(min-width: 768px) 23vw, 44vw", "0.2"),
+        ("ai-04", "--c:10/13;--y:-20px;--pc:1/4", "(min-width: 768px) 23vw, 44vw", None),
+        ("ai-15", "--c:4/8;--y:40px;--pc:4/-1", "(min-width: 768px) 30vw, 44vw", "0.2"),
     ]
     loops = [
         ("loop-03", "--c:1/6;--pc:1/-1"),
