@@ -1,0 +1,11 @@
+// Scroll-video slots. Each slot is a photo that turns into a short muted video while it is on screen.
+// To add a video, put its path in "video" (for example "/media/slots/studio-04.mp4"). Leave "" to show the still.
+// The list between the brackets must stay plain JSON: tools/build_pages.py reads it to mark the slot photos.
+window.TG_SLOTS = [
+  {"id": "home-studio", "page": "/", "image": "studio-04", "video": ""},
+  {"id": "home-lifestyle", "page": "/", "image": "lifestyle-23", "video": ""},
+  {"id": "photo-coral", "page": "/photography/", "image": "studio-11", "video": ""},
+  {"id": "photo-portrait", "page": "/photography/", "image": "studio-08", "video": ""},
+  {"id": "photo-gown", "page": "/photography/", "image": "lifestyle-21", "video": ""},
+  {"id": "ai-pool", "page": "/ai-work/", "image": "ai-05", "video": ""}
+];

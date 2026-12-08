@@ -145,6 +145,11 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .ai-zone .fig::before { top: -6px; left: -6px; border-top: 1px solid var(--hair-strong); border-left: 1px solid var(--hair-strong); }
 .ai-zone .fig::after { top: -6px; right: -6px; border-top: 1px solid var(--hair-strong); border-right: 1px solid var(--hair-strong); }
 
+/* scroll-video slots: the video sits over the still and fades in once it is playing */
+.slot-frame { position: relative; }
+.slot-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; }
+.slot-live .slot-video { opacity: 1; }
+
 /* loops: small, never full-bleed */
 .fig--loop { max-width: 480px; }
 .loop-frame { background: #e9e8e3; }

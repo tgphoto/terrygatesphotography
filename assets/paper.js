@@ -2,6 +2,15 @@
   var root = document.documentElement;
   var motion = root.classList.contains('motion');
 
+  function wireToggle(btn, v) {
+    btn.addEventListener('click', function () {
+      var pause = !v.dataset.userPaused;
+      if (pause) { v.dataset.userPaused = '1'; v.pause(); } else { delete v.dataset.userPaused; v.play().catch(function () {}); }
+      btn.setAttribute('aria-pressed', String(pause));
+      btn.textContent = pause ? 'Play' : 'Pause';
+    });
+  }
+
   // Muted loops play only while on screen, never under reduced motion or ?static,
   // and stay paused once the visitor presses Pause.
   var loopsAllowed = !new URLSearchParams(location.search).has('static') &&
@@ -19,12 +28,7 @@
       var v = fig.querySelector('video.loop');
       var btn = fig.querySelector('.loop-toggle');
       io.observe(v);
-      btn.addEventListener('click', function () {
-        var pause = !v.dataset.userPaused;
-        if (pause) { v.dataset.userPaused = '1'; v.pause(); } else { delete v.dataset.userPaused; v.play().catch(function () {}); }
-        btn.setAttribute('aria-pressed', String(pause));
-        btn.textContent = pause ? 'Play' : 'Pause';
-      });
+      wireToggle(btn, v);
     });
   }
 
@@ -74,6 +78,66 @@
         y: speed * 60, ease: 'none',
         scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true }
       });
+    });
+  });
+
+  // Scroll-video slots (config in assets/slots.js; tests may set window.__slotOverrides).
+  // The still stays as poster and fallback. A slot plays while on screen and pauses off screen
+  // rather than scrubbing currentTime with scroll: scrubbing seeks every frame, and phone decoders
+  // can only seek to keyframes, so a scrubbed clip stutters on iOS and Android, while play/pause
+  // runs the decoder at its own frame rate and costs nothing off screen.
+  var conn = navigator.connection;
+  var slowNet = !!conn && (conn.saveData || /^(slow-2g|2g|3g)$/.test(conn.effectiveType || ''));
+  var overrides = window.__slotOverrides || {};
+  (window.TG_SLOTS || []).forEach(function (slot) {
+    var fig = document.querySelector('[data-slot="' + slot.id + '"]');
+    var src = slot.id in overrides ? overrides[slot.id] : slot.video;
+    if (!fig || !src || slowNet) return;
+    var img = fig.querySelector('.slot-frame img');
+    var video = null;
+    var view = ScrollTrigger.create({
+      trigger: fig, start: 'top 85%', end: 'bottom 15%',
+      onToggle: function (self) {
+        if (!video) return;
+        if (self.isActive && !video.dataset.userPaused) video.play().catch(function () {});
+        else video.pause();
+      }
+    });
+    function fallback() {
+      if (!video) return;
+      video.remove();
+      video = null;
+      fig.classList.remove('slot-live');
+      view.kill();
+    }
+    // The video element exists only once the slot is about one screen away, so nothing loads above the fold.
+    ScrollTrigger.create({
+      trigger: fig, start: 'top bottom+=400', once: true,
+      onEnter: function () {
+        video = document.createElement('video');
+        video.className = 'slot-video';
+        video.muted = true;
+        video.loop = true;
+        video.setAttribute('playsinline', '');
+        video.setAttribute('aria-hidden', 'true');
+        video.preload = 'none';
+        video.poster = img.currentSrc || img.src;
+        video.addEventListener('error', fallback);
+        video.addEventListener('playing', function () {
+          if (fig.classList.contains('slot-live')) return;
+          fig.classList.add('slot-live');
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'loop-toggle';
+          btn.setAttribute('aria-pressed', 'false');
+          btn.textContent = 'Pause';
+          fig.querySelector('.cap').appendChild(btn);
+          wireToggle(btn, video);
+        });
+        video.src = src;
+        img.parentNode.appendChild(video);
+        if (view.isActive) video.play().catch(function () {});
+      }
     });
   });
 

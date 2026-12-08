@@ -5,7 +5,9 @@ Run from the site root:  python3 tools/build_pages.py
 Safe to rerun: web copies are made only when missing, pages are rewritten.
 """
 import html
+import json
 import os
+import re
 from pathlib import Path
 
 from PIL import Image
@@ -224,6 +226,7 @@ def footer(current):
 </footer>
 <script src="/vendor/gsap.min.js" defer></script>
 <script src="/vendor/ScrollTrigger.min.js" defer></script>
+<script src="/assets/slots.js" defer></script>
 <script src="/assets/paper.js" defer></script>
 </body>
 </html>
@@ -247,7 +250,31 @@ def section_head(num, label, script, title_lines, body="", hid=None):
 </div>"""
 
 
+def load_slots():
+    text = (ROOT / "assets" / "slots.js").read_text(encoding="utf-8")
+    return json.loads(text[text.index("["):text.rindex("]") + 1])
+
+
+SLOTS = load_slots()
+FIGURE = re.compile(r'<figure class="fig[^"]*"[^>]*>.*?</figure>', re.S)
+
+
+def mark_slots(path, main):
+    """Mark the first figure in <main> showing each slot's image, and wrap its img for the video overlay."""
+    for slot in (s for s in SLOTS if s["page"] == path):
+        pattern = re.compile(rf'<img src="[^"]*/{re.escape(slot["image"])}(-\d+)?\.jpg"')
+        match = next((m for m in FIGURE.finditer(main) if pattern.search(m.group(0))), None)
+        if match is None:
+            raise SystemExit(f'slot {slot["id"]}: no figure with {slot["image"]} on {path}')
+        fig_html = match.group(0)
+        fig_html = fig_html.replace("<figure ", f'<figure data-slot="{slot["id"]}" ', 1)
+        fig_html = re.sub(r"(<img [^>]*>)", r'<div class="slot-frame">\1</div>', fig_html, count=1)
+        main = main[:match.start()] + fig_html + main[match.end():]
+    return main
+
+
 def page(path, title, current, main):
+    main = mark_slots(path, main)
     return f"{head(title, path)}\n<div id=\"top\"></div>\n{header(current)}\n<main id=\"main\">\n{main}\n</main>\n{footer(current)}"
 
 
