@@ -265,3 +265,17 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 html.motion .line > span,
 html.motion [data-deal],
 html.motion .cap { visibility: hidden; }
+
+/* 360: a lead tile, then a grid that a ninth tile completes at every width */
+.tours-grid { display: grid; gap: 56px 24px; }
+.tour { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.tour .fig { width: 100%; margin: 0; }
+.tour-note { margin: 0; font: italic 400 clamp(20px, 2.2vw, 28px)/1.15 var(--serif); }
+@media (min-width: 768px) {
+  .tours-grid { grid-template-columns: repeat(2, 1fr); gap: 72px 32px; }
+  .tour--lead { grid-column: 1 / -1; }
+}
+@media (min-width: 1100px) {
+  .tours-grid { grid-template-columns: repeat(3, 1fr); }
+  .tour--lead { grid-column: span 2; grid-row: span 2; }
+}

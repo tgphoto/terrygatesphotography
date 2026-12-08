@@ -131,6 +131,33 @@ ARCHIVE_EXTRA = [
 for key, credit, title, alt in ARCHIVE_EXTRA:
     MEDIA[key] = (f"media/older/{key}.jpg", AI, f"{credit} — {title}", alt, None)
 
+# 360 tours, Gates's eight favourites in his order (PA, Dec 8, 10:56 AM). Titles and years come from
+# ai-portfolio/360/inventory.md; [client] and [year] mark facts no source gives. Posters are each
+# tour's start view with the player's control bar cropped off.
+TOURS = [
+    # tour, client, title, year, note, alt
+    ("freetown", "Sass & Bide", "FREETOWN", None, "World's first 360 fashion campaign, 2013",
+     "models in patterned looks across a white-walled loft studio"),
+    ("vsing", "Vogue Singapore", "Virtual Vanity", "2021", None,
+     "models in red and pink looks in a bright studio dressed with Vogue graphics"),
+    ("vf", "Vanity Fair", "Hollywood", "[year]", None,
+     "models in white and cream looks around a concrete loft staircase"),
+    ("smt", "[client]", "St Moritz", "[year]", None,
+     "models in pastel looks on a snowy rock ledge below jagged peaks"),
+    ("j360", "[client]", "J360", "[year]", None,
+     "models in striped knits lounging in a wood-panelled room"),
+    ("mf1", "Madame Figaro", None, "2016", None,
+     "models in white looks in a white living room"),
+    ("anubis", "[client]", "Anubis", "[year]", None,
+     "models in dark coats on red desert rock carved with sphinx heads"),
+    ("10b", "[client]", "10B", "[year]", None,
+     "models in black leather and lingerie in a gold-lit bar"),
+]
+TOUR_URL = "https://terrygates360.com/{}/"
+for tour, client, title, year, note, alt in TOURS:
+    name = " — ".join(x for x in (client, title) if x)
+    MEDIA[f"360-{tour}"] = (f"media/360/360-{tour}.jpg", PHOTO, name, f"Start view of the {name} 360 tour: {alt}", year)
+
 E = html.escape
 
 
@@ -192,6 +219,7 @@ def fig(key, cls="", style="", sizes="(min-width: 768px) 30vw, 90vw", eager=Fals
 NAV = [
     ("Photography", "~/photography/", "photography"),
     ("AI Work", "~/ai-work/", "ai-work"),
+    ("360", "~/360/", "360"),
     ("Distorted Beauty", "~/ai-work/#distorted-beauty", None),
     ("About", "~/about/", "about"),
     ("Contact", "~/about/#contact", None),
@@ -661,9 +689,42 @@ def about():
     return page("/about/", "About and Contact — Terry Gates", "about", main)
 
 
+def tours_page():
+    tiles = []
+    for i, (tour, client, title, year, note, alt) in enumerate(TOURS):
+        lead = i == 0
+        sizes = "(min-width: 1100px) 62vw, (min-width: 768px) 84vw, 90vw" if lead else "(min-width: 1100px) 28vw, (min-width: 768px) 42vw, 90vw"
+        note_html = f'<p class="tour-note">{E(note)}</p>' if note else ""
+        name = MEDIA[f"360-{tour}"][2]
+        tiles.append(f"""<article class="tour{' tour--lead' if lead else ''}">
+      {fig(f"360-{tour}", "tour-fig", sizes=sizes, eager=lead)}
+      {note_html}
+      <a class="link tour-open" href="{TOUR_URL.format(tour)}" target="_blank" rel="noopener" aria-label="Open interactive 360: {E(name)} (opens in a new tab)">Open interactive 360 <span aria-hidden="true">↗</span></a>
+    </article>""")
+    main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
+  <p class="vertical display" aria-hidden="true">Interactive campaigns.</p>
+  <span class="script">since 2013</span>
+  <h1 class="display" id="page-title">{lines("360.", "Early to the", "new image.")}</h1>
+  <div class="intro-row">
+    <div class="body-measure">
+      <p>In 2013 Terry Gates shot the world's first 360-degree fashion advertising campaign. Since 2020 he has done the same with generative AI: reach the new medium early, and bring the editor's eye with him.</p>
+      <p>This is not an archive. It is the same taste in the format of its day: interactive campaigns for Sass &amp; Bide, Vogue Singapore, Vanity Fair and Madame Figaro, among others. Each one opens in a new tab; drag inside it to look around the set.</p>
+    </div>
+    <ul class="jump micro"><li><a href="~/ai-work/">AI Work →</a></li><li><a href="~/photography/">Photography →</a></li></ul>
+  </div>
+</section>
+
+<section class="band wrap" aria-label="360 campaigns">
+  <div class="tours-grid">
+    {"".join(tiles)}
+  </div>
+</section>"""
+    return page("/360/", "360 — Terry Gates", "360", main)
+
+
 def main():
     pages = {"index.html": home(), "photography/index.html": photography(),
-             "ai-work/index.html": ai_work(), "about/index.html": about()}
+             "ai-work/index.html": ai_work(), "about/index.html": about(), "360/index.html": tours_page()}
     for rel, text in pages.items():
         out = ROOT / rel
         out.parent.mkdir(parents=True, exist_ok=True)

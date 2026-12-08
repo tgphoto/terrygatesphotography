@@ -22,15 +22,14 @@ Example line for a lifestyle photograph:
 
 ## How to add a 360 piece
 
-1. Save a thumbnail JPEG in `photos/360/`, for example `photos/360/new-piece.jpg`.
-2. Open `data/360.json`.
-3. Add one object to the list.
+The redesigned 360 page (`360/index.html`) is built by `tools/build_pages.py` from its `TOURS` list.
 
-```json
-{ "title": "Virtual Vanity", "url": "https://terrygates360.com/vsing/", "thumb": "photos/360/vsing.jpg", "width": 1800, "height": 1000, "alt": "Virtual Vanity 360 photograph" }
-```
+1. Save the tour's start view as `media/360/360-<tour>.jpg`, where `<tour>` is the folder in the tour address (`https://terrygates360.com/<tour>/`).
+2. Add a line to `TOURS` in `tools/build_pages.py`: tour, client, title, year, an optional note, and a short description of the picture. Put `[client]` or `[year]` where no source gives the fact.
+3. Add a slot to `assets/slots.js`: `{"id": "360-<tour>", "page": "360", "image": "360-<tour>", "video": ""}`.
+4. Run `python3 tools/build_pages.py`.
 
-Use the real tour address in `url`. The home page shows the first five pieces and links to the 360 page. The 360 page lists every piece and opens each tour in a new tab. The page draws the View 360 label. Do not put that label in the JSON.
+Each tile links straight to its tour page and opens it in a new tab. Never link the bare `https://terrygates360.com/`: its home page is broken. The grid has room for a ninth tile, which fills the last gap at every width.
 
 ## Scroll-video slots
 

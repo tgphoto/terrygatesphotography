@@ -8,5 +8,13 @@ window.TG_SLOTS = [
   {"id": "photo-coral", "page": "photography", "image": "studio-11", "video": ""},
   {"id": "photo-portrait", "page": "photography", "image": "studio-08", "video": "media/slots/photo-portrait.mp4"},
   {"id": "photo-gown", "page": "photography", "image": "lifestyle-21", "video": "media/slots/photo-gown.mp4"},
-  {"id": "ai-pool", "page": "ai-work", "image": "ai-05", "video": ""}
+  {"id": "ai-pool", "page": "ai-work", "image": "ai-05", "video": ""},
+  {"id": "360-freetown", "page": "360", "image": "360-freetown", "video": ""},
+  {"id": "360-vsing", "page": "360", "image": "360-vsing", "video": ""},
+  {"id": "360-vf", "page": "360", "image": "360-vf", "video": ""},
+  {"id": "360-smt", "page": "360", "image": "360-smt", "video": ""},
+  {"id": "360-j360", "page": "360", "image": "360-j360", "video": ""},
+  {"id": "360-mf1", "page": "360", "image": "360-mf1", "video": ""},
+  {"id": "360-anubis", "page": "360", "image": "360-anubis", "video": ""},
+  {"id": "360-10b", "page": "360", "image": "360-10b", "video": ""}
 ];
