@@ -38,6 +38,8 @@ PAGE_PATH = {"home": "/", "photography": "/photography/", "ai-work": "/ai-work/"
 TOURS = ["freetown", "vsing", "vf", "smt", "j360", "mf1", "anubis", "10b"]
 TOUR_URL = "https://terrygates360.com/{}/"
 SLOT_IMAGES = {"studio-04", "studio-11", "lifestyle-23", "older-10", "studio-08", "lifestyle-21"} | {f"360-{t}" for t in TOURS}
+STILL_SLOTS = {"ai-pool"}
+IPHONE = "iPhone 15"
 MATRIX = re.compile(r"matrix|arcaderu", re.I)
 STUDIO_07 = re.compile(r"studio[-_ ]?0?7\b", re.I)
 # The old site's photos/ai-08.jpg is a different picture (a beauty close-up) kept with the old folders.
@@ -92,11 +94,11 @@ PROBE = r"""
   out.motionReady = document.documentElement.classList.contains('motion-ready');
   out.hiddenCaps = [...document.querySelectorAll('.cap')].filter(c => getComputedStyle(c).visibility === 'hidden').length;
   out.current = [...document.querySelectorAll('[aria-current="page"]')].map(a => a.getAttribute('href'));
+  const nav = performance.getEntriesByType('navigation')[0];
+  out.earlyFrames = performance.getEntriesByType('resource').filter(e => e.name.includes('/media/frames/') && e.startTime < nav.loadEventStart).length;
   out.slots = [...document.querySelectorAll('[data-slot]')].map(f => {
     const i = f.querySelector('.slot-frame img');
-    const v = f.querySelector('video');
-    return {id: f.dataset.slot, still: !!i && i.complete && i.naturalWidth > 0, video: !!v,
-            posterIsStill: !!v && !!i && v.poster === i.currentSrc, paused: !v || v.paused};
+    return {id: f.dataset.slot, still: !!i && i.complete && i.naturalWidth > 0, canvas: !!f.querySelector('canvas.slot-canvas')};
   });
   return out;
 }
@@ -243,11 +245,25 @@ def static_checks():
     for s in SLOTS:
         if s["image"].startswith(("ai-", "older-", "plate-")) != (s["page"] == "ai-work"):
             probs.append(f"slot {s['id']}: {s['image']} on {s['page']} breaks the PHOTO/AI split")
-        v = s["video"]
-        if v and not (v.startswith("media/slots/") and v.endswith(".mp4") and (ROOT / v).is_file()):
-            probs.append(f"slot {s['id']}: video {v!r} must be an existing media/slots/*.mp4 with no leading slash")
+        fr = s.get("frames")
+        if "video" in s:
+            probs.append(f"slot {s['id']}: the old video field is still set")
+        if s["id"] in STILL_SLOTS:
+            if fr is not None:
+                probs.append(f"slot {s['id']} should stay a still")
+            continue
+        if not fr or fr.get("dir") != f"media/frames/{s['id']}/" or fr.get("variants") != [720, 1280] or not 48 <= fr.get("count", 0) <= 90:
+            probs.append(f"slot {s['id']}: frames {fr} must be media/frames/<id>/ with 48-90 frames at 720 and 1280")
+            continue
+        for w in fr["variants"]:
+            have = sorted(f.name for f in (ROOT / fr["dir"] / str(w)).glob("*.webp"))
+            if have != [f"f{i:03d}.webp" for i in range(1, fr["count"] + 1)]:
+                probs.append(f"slot {s['id']}: {fr['dir']}{w}/ has {len(have)} frames, want f001..f{fr['count']:03d}")
+    orphans = {d.name for d in (ROOT / "media" / "frames").iterdir()} - {s["id"] for s in SLOTS if s.get("frames")}
+    if orphans:
+        probs.append(f"frame folders with no slot: {sorted(orphans)}")
     if "loop-04" in _slots_text:
-        probs.append("loop-04 is wired as a slot video in assets/slots.js")
+        probs.append("loop-04 is wired into a slot in assets/slots.js")
     built = [ROOT / p for p in ("index.html", "photography/index.html", "ai-work/index.html", "about/index.html", "360/index.html")]
     for f in built + sorted((ROOT / "assets").glob("*")) + [ROOT / "media" / "MANIFEST.md", ROOT / "tools" / "build_pages.py"]:
         text = f.read_text(encoding="utf-8")
@@ -274,8 +290,8 @@ def static_checks():
     probs += nude_problems(built)
     probs += tour_problems(built)
     older = sorted(set(OLDER_ART.findall((ROOT / "ai-work" / "index.html").read_text(encoding="utf-8"))))
-    videos = [s["id"] for s in SLOTS if s["video"]]
-    print(f"{'PASS' if not probs else 'FAIL'} static: 14 slots in config (8 on /360/), videos only from media/slots/ ({', '.join(videos)}), no loop-04 slot, no ai-08/bathhouse in pages, assets or media; studio-07 file and every reference gone; "
+    scrubbed = [s["id"] for s in SLOTS if s.get("frames")]
+    print(f"{'PASS' if not probs else 'FAIL'} static: 14 slots in config (8 on /360/), {len(scrubbed)} scroll-scrubbed with complete frame sets, ai-pool a still, no loop-04 slot, no ai-08/bathhouse in pages, assets or media; studio-07 file and every reference gone; "
           "older art and plates 06/07 on AI Work only; no root-relative URLs; "
           "contact address absent from every text file, About #contact holds the only spot; "
           f"new nudes {sorted(NUDES_NEW)} and pending {sorted(NUDES_EXISTING)} on AI Work only, "
@@ -289,37 +305,112 @@ def static_checks():
     return bool(probs)
 
 
-SLOT_STATE = """f => { const v = f.querySelector('video'); const i = f.querySelector('.slot-frame img');
-  return {video: v ? {t: v.currentTime, paused: v.paused} : null, live: f.classList.contains('slot-live'),
+SCRUB_STATE = """f => { const c = f.querySelector('canvas.slot-canvas'); const i = f.querySelector('.slot-frame img');
+  return {frame: c ? +c.dataset.frame : null, loaded: c ? +c.dataset.loaded : 0, count: c ? +c.dataset.count : 0,
+          opacity: c ? getComputedStyle(c).opacity : null, live: f.classList.contains('slot-live'),
           still: i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().height > 10}; }"""
+# The slot's own scrub trigger: its exact start/end scroll positions, as ScrollTrigger computed them.
+SCRUB_TRIGGER = "f => ScrollTrigger.getAll().find(t => t.trigger === f && t.vars.end === 'bottom top')"
 
 
-def slot_case(browser, w, slot_id, src=None, mode="motion", init=""):
-    """Scroll one slot into view, sample twice, scroll away, sample. src overrides its configured video."""
-    ctx = browser.new_context(viewport={"width": w, "height": 900 if w > 600 else 844},
+def scroll_to_progress(page, sel, p):
+    # Instant, not the page's smooth scrolling, so the sample is taken at the target position.
+    page.eval_on_selector(sel, f"(f, p) => {{ const t = ({SCRUB_TRIGGER})(f); window.scrollTo({{top: t.start + p * (t.end - t.start), behavior: 'instant'}}); }}", p)
+    page.wait_for_timeout(350)
+    return page.eval_on_selector(sel, SCRUB_STATE)
+
+
+def reachable_progress(page, sel):
+    """The part of the trigger's 0..1 range the page can actually scroll to (slots near the top or bottom start or end clipped)."""
+    return page.eval_on_selector(sel, f"""f => {{ const t = ({SCRUB_TRIGGER})(f), len = t.end - t.start;
+        const max = document.documentElement.scrollHeight - innerHeight;
+        return [Math.max(0, -t.start) / len, Math.min(1, (max - t.start) / len)]; }}""")
+
+
+def scrub_pass(browser, label, ctx_opts):
+    """Every scrubbed slot: frames at 25/50/75% of its reachable progress rise, hold still when scrolling stops, and scrolling back returns the earlier frame."""
+    cases = []
+    ctx = browser.new_context(**ctx_opts)
+    page = ctx.new_page()
+    errors = []
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    for path in sorted({PAGE_PATH[s["page"]] for s in SLOTS if s.get("frames")}, key=PAGES.index):
+        page.goto(BASE + path, wait_until="load")
+        for slot in [s for s in SLOTS if s.get("frames") and PAGE_PATH[s["page"]] == path]:
+            sel = f'[data-slot="{slot["id"]}"]'
+            lo, hi = reachable_progress(page, sel)
+            pts = [lo + (hi - lo) * q for q in (0.25, 0.5, 0.75)]
+            scroll_to_progress(page, sel, pts[1])
+            try:
+                page.wait_for_function("sel => { const c = document.querySelector(sel + ' canvas.slot-canvas');"
+                                       " return c && +c.dataset.loaded === +c.dataset.count; }", arg=sel, timeout=30000)
+            except Exception:
+                pass
+            seen = [scroll_to_progress(page, sel, p) for p in pts]
+            page.wait_for_timeout(800)
+            held = page.eval_on_selector(sel, SCRUB_STATE)
+            back = scroll_to_progress(page, sel, pts[0])
+            f = [x["frame"] for x in seen]
+            ok = (None not in f and f[0] < f[1] < f[2] and held["frame"] == f[2] and back["frame"] == f[0]
+                  and seen[1]["opacity"] == "1" and seen[1]["loaded"] == slot["frames"]["count"])
+            cases.append((ok, f"{label} scrub {slot['id']}: frames {f[0]}->{f[1]}->{f[2]} of {slot['frames']['count']} "
+                              f"(progress {pts[0]:.2f}/{pts[1]:.2f}/{pts[2]:.2f}), held {held['frame']}, back {back['frame']}, "
+                              f"loaded {seen[1]['loaded']}"))
+    ctx.close()
+    cases.append((not errors, f"{label} scrub pass: console/page errors {errors[:3]}"))
+    return cases
+
+
+def still_case(browser, slot_id, label, mode="motion", init="", frames="config", js=True):
+    """Under a fallback the slot keeps its still: no canvas, and (unless frames are broken on purpose) no frame requests."""
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, java_script_enabled=js,
                               reduced_motion="reduce" if mode == "reduced" else "no-preference")
-    ctx.add_init_script(f"window.__slotOverrides = {json.dumps({} if src is None else {slot_id: src})};{init}")
-    src = src or next(s["video"] for s in SLOTS if s["id"] == slot_id)
+    override = {} if frames == "config" else {slot_id: frames}
+    ctx.add_init_script(f"window.__slotOverrides = {json.dumps(override)};{init}")
     page = ctx.new_page()
     console, pageerrors, requested = [], [], []
-    page.on("request", lambda r: src in r.url and requested.append(r.url))
+    page.on("request", lambda r: "/media/frames/" in r.url and requested.append(r.url))
     page.on("console", lambda m: m.type == "error" and console.append(m.text))
     page.on("pageerror", lambda e: pageerrors.append(str(e)))
     path = PAGE_PATH[next(s["page"] for s in SLOTS if s["id"] == slot_id)]
     page.goto(BASE + path + ("?static" if mode == "static" else ""), wait_until="load")
-    page.wait_for_timeout(600)
     sel = f'[data-slot="{slot_id}"]'
     page.eval_on_selector(sel, "f => f.scrollIntoView({block: 'center'})")
-    page.wait_for_timeout(2000)
-    a = page.eval_on_selector(sel, SLOT_STATE)
-    page.wait_for_timeout(1000)
-    b = page.eval_on_selector(sel, SLOT_STATE)
-    page.evaluate("window.scrollTo(0, 0)")
-    page.wait_for_timeout(800)
-    c = page.eval_on_selector(sel, SLOT_STATE)
+    page.wait_for_timeout(2500)
+    st = page.eval_on_selector(sel, """f => { const i = f.querySelector('.slot-frame img');
+      return {canvas: !!f.querySelector('canvas'), live: f.classList.contains('slot-live'),
+              still: i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().height > 10}; }""")
     ctx.close()
-    b["requested"] = bool(requested)
-    return a, b, c, console, pageerrors
+    if frames == "config":
+        ok = not requested and not st["canvas"] and st["still"] and not console and not pageerrors
+    else:  # broken frames: requested, dropped back to the still, only the browser's own 404 lines
+        ok = (bool(requested) and not st["canvas"] and not st["live"] and st["still"] and not pageerrors
+              and all(re.search(r"Failed to load resource.*404", m) for m in console))
+    return ok, (f"{slot_id} keeps its still under {label}: frame requests={len(requested)} canvas={st['canvas']} "
+                f"still={st['still']} console={len(console)} pageerrors={len(pageerrors)}")
+
+
+def frame_bytes(browser, w, slot_id):
+    """Bytes the browser transfers for one fully loaded slot at this width."""
+    ctx = browser.new_context(viewport={"width": w, "height": 900 if w > 600 else 844})
+    page = ctx.new_page()
+    sizes = {}
+    cdp = ctx.new_cdp_session(page)
+    cdp.send("Network.enable")
+    urls = {}
+    cdp.on("Network.requestWillBeSent", lambda e: urls.__setitem__(e["requestId"], e["request"]["url"]))
+    cdp.on("Network.loadingFinished", lambda e: f"/media/frames/{slot_id}/" in urls.get(e["requestId"], "")
+           and sizes.__setitem__(e["requestId"], e.get("encodedDataLength", 0)))
+    path = PAGE_PATH[next(s["page"] for s in SLOTS if s["id"] == slot_id)]
+    page.goto(BASE + path, wait_until="load")
+    sel = f'[data-slot="{slot_id}"]'
+    page.eval_on_selector(sel, "f => f.scrollIntoView({block: 'center'})")
+    page.wait_for_function("sel => { const c = document.querySelector(sel + ' canvas.slot-canvas'); return c && +c.dataset.loaded === +c.dataset.count; }",
+                           arg=sel, timeout=30000)
+    page.wait_for_timeout(500)
+    ctx.close()
+    return len(sizes), sum(sizes.values())
 
 
 def link_checks(browser):
@@ -358,11 +449,17 @@ def first_load_check(browser, path):
     page = ctx.new_page()
     cdp = ctx.new_cdp_session(page)
     cdp.send("Network.enable")
-    total = {"bytes": 0, "n": 0}
+    total = {"bytes": 0, "n": 0, "frames": 0, "nframes": 0}
+    urls = {}
+    cdp.on("Network.requestWillBeSent", lambda e: urls.__setitem__(e["requestId"], e["request"]["url"]))
 
     def done(ev):
-        total["bytes"] += ev.get("encodedDataLength", 0)
-        total["n"] += 1
+        if "/media/frames/" in urls.get(ev["requestId"], ""):
+            total["frames"] += ev.get("encodedDataLength", 0)
+            total["nframes"] += 1
+        else:
+            total["bytes"] += ev.get("encodedDataLength", 0)
+            total["n"] += 1
     cdp.on("Network.loadingFinished", done)
     bad = []
     page.on("response", lambda r: r.status >= 400 and bad.append(r.url))
@@ -371,8 +468,8 @@ def first_load_check(browser, path):
     kb = total["bytes"] / 1024
     ok = kb < 1200 and not bad
     ctx.close()
-    print(f"{'PASS' if ok else 'FAIL'} {path} first-load transfer at 390: {kb:.0f} KB in {total['n']} requests, "
-          f"{len(bad)} failed (budget 1200 KB, 0 failed)")
+    print(f"{'PASS' if ok else 'FAIL'} {path} first-load transfer at 390: {kb:.0f} KB in {total['n']} requests before frames, "
+          f"{len(bad)} failed (budget 1200 KB, 0 failed); then {total['frames'] / 1024:.0f} KB in {total['nframes']} frames for slots near the top")
     return not ok
 
 
@@ -432,54 +529,17 @@ def contact_checks(browser):
     return bool(probs)
 
 
-HOLD_STATE = """f => { const v = f.querySelector('video'); const b = f.querySelector('.loop-toggle');
-  return {t: v.currentTime, d: v.duration, ended: v.ended, paused: v.paused, opacity: getComputedStyle(v).opacity,
-          button: !!b && b.checkVisibility()}; }"""
-
-
-def slot_hold_case(browser, w, slot_id):
-    """A clip plays once and holds its last frame; once fully off screen it rewinds and plays again on return."""
-    ctx = browser.new_context(viewport={"width": w, "height": 900 if w > 600 else 844})
-    page = ctx.new_page()
-    errors = []
-    page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(BASE + PAGE_PATH[next(s["page"] for s in SLOTS if s["id"] == slot_id)], wait_until="load")
-    sel = f'[data-slot="{slot_id}"]'
-    page.eval_on_selector(sel, "f => f.scrollIntoView({block: 'center'})")
-    page.wait_for_function(f"(() => {{ const v = document.querySelector('{sel} video'); return v && v.ended; }})()", timeout=15000)
-    page.wait_for_timeout(1000)
-    held = page.eval_on_selector(sel, HOLD_STATE)
-    page.eval_on_selector(sel, "f => window.scrollTo(0, f.getBoundingClientRect().bottom + scrollY + innerHeight)")
-    page.wait_for_timeout(800)
-    away = page.eval_on_selector(sel, HOLD_STATE)
-    page.eval_on_selector(sel, "f => f.scrollIntoView({block: 'center'})")
-    page.wait_for_timeout(1500)
-    back = page.eval_on_selector(sel, HOLD_STATE)
-    ctx.close()
-    ok = (held["ended"] and held["paused"] and held["t"] >= held["d"] - 0.1 and held["opacity"] == "1" and not held["button"]
-          and away["t"] == 0 and not away["ended"] and back["button"] and not back["paused"] and 0 < back["t"] < 2.5 and not errors)
-    return ok, (f"{slot_id} plays once and holds its last frame at {w}: held t={held['t']:.2f}/{held['d']:.2f} opacity={held['opacity']} "
-                f"button={held['button']}; away t={away['t']}; back t={back['t']:.2f} playing={not back['paused']} button={back['button']} errors={len(errors)}")
-
-
-def slot_checks(browser):
-    failures = 0
+def slot_checks(browser, webkit, devices):
     slow = "Object.defineProperty(navigator, 'connection', {value: {saveData: %s, effectiveType: '%s'}});"
     cases = []
-    plays = [("home-studio", "media/slots/home-studio.mp4", w) for w in (390, 1440)]
-    plays += [(s["id"], None, w) for s in SLOTS if s["video"] and s["id"] != "home-studio" for w in (390, 1440)]
-    for slot_id, src, w in plays:
-        a, b, c, con, pe = slot_case(browser, w, slot_id, src)
-        ok = (a["video"] and b["video"] and b["video"]["t"] > a["video"]["t"] and not b["video"]["paused"] and b["live"]
-              and c["video"] and c["video"]["paused"] and not con and not pe)
-        how = "override" if src else "config"
-        cases.append((ok, f"{slot_id} ({how}) plays in view, pauses away at {w}: t={a['video'] and round(a['video']['t'], 2)}->"
-                          f"{b['video'] and round(b['video']['t'], 2)} paused_after_scroll={c['video'] and c['video']['paused']} errors={len(con) + len(pe)}"))
-    for label, mode, init in (("reduced motion", "reduced", ""), ("?static", "static", ""),
-                              ("saveData", "motion", slow % ("true", "4g")), ("3g", "motion", slow % ("false", "3g"))):
-        a, b, c, con, pe = slot_case(browser, 390, "home-studio", "media/slots/home-studio.mp4", mode, init)
-        ok = not b["requested"] and b["video"] is None and b["still"] and not con and not pe
-        cases.append((ok, f"slot keeps the still under {label}: requested={b['requested']} video={bool(b['video'])} still={b['still']} errors={len(con) + len(pe)}"))
+    cases += scrub_pass(browser, "chromium 390", {"viewport": {"width": 390, "height": 844}})
+    cases += scrub_pass(webkit, f"webkit {IPHONE}", dict(devices[IPHONE]))
+    cases += scrub_pass(browser, "chromium 1440", {"viewport": {"width": 1440, "height": 900}})
+    for label, mode, init, js in (("reduced motion", "reduced", "", True), ("?static", "static", "", True),
+                                  ("saveData", "motion", slow % ("true", "4g"), True), ("3g", "motion", slow % ("false", "3g"), True),
+                                  ("no JavaScript", "motion", "", False)):
+        cases.append(still_case(browser, "home-studio", label, mode, init, js=js))
+    cases.append(still_case(browser, "360-vsing", "missing frames", frames={"dir": "media/frames/missing/", "count": 72, "variants": [720, 1280]}))
     for w in (390, 1440):
         ctx = browser.new_context(viewport={"width": w, "height": 900 if w > 600 else 844})
         page = ctx.new_page()
@@ -487,25 +547,19 @@ def slot_checks(browser):
         page.eval_on_selector('[data-slot="ai-pool"]', "f => f.scrollIntoView({block: 'center'})")
         page.wait_for_timeout(2000)
         st = page.eval_on_selector('[data-slot="ai-pool"]', """f => { const i = f.querySelector('.slot-frame img');
-          return {src: i.currentSrc, still: i.complete && i.naturalWidth > 0, video: !!f.querySelector('video'),
+          return {src: i.currentSrc, still: i.complete && i.naturalWidth > 0, canvas: !!f.querySelector('canvas'),
                   tag: f.querySelector('.cap-tag').textContent, title: f.querySelector('.cap-title').textContent}; }""")
         ctx.close()
-        ok = "/older-10" in st["src"] and st["still"] and not st["video"] and st["tag"] == "AI" and "Red hair" in st["title"]
-        cases.append((ok, f"ai-pool shows the older-10 still with no video at {w}: src={st['src'].split('/')[-1]} still={st['still']} "
-                          f"video={st['video']} caption={st['tag']} {st['title']!r}"))
-    a, b, c, con, pe = slot_case(browser, 390, "ai-pool", "media/loops/loop-04.jpg?slot-test")
-    ok = b["requested"] and b["video"] is None and not b["live"] and b["still"] and not con and not pe
-    cases.append((ok, f"slot with a non-video file falls back to the still: requested={b['requested']} video={bool(b['video'])} still={b['still']} console={con} pageerrors={pe}"))
-    a, b, c, con, pe = slot_case(browser, 390, "photo-coral", "media/slots/missing.mp4")
-    browser_404 = all(re.search(r"Failed to load resource.*404", m) for m in con)
-    ok = b["requested"] and b["video"] is None and not b["live"] and b["still"] and browser_404 and not pe
-    cases.append((ok, f"slot with a missing file falls back to the still: requested={b['requested']} video={bool(b['video'])} still={b['still']} "
-                      f"page errors={len(pe)} console={len(con)} (browser 404 line only: {browser_404})"))
-    cases.append(slot_hold_case(browser, 390, "home-studio"))
-    cases.append(slot_hold_case(browser, 1440, "photo-coral"))
+        ok = "/older-10" in st["src"] and st["still"] and not st["canvas"] and st["tag"] == "AI" and "Red hair" in st["title"]
+        cases.append((ok, f"ai-pool shows the older-10 still with no scrub at {w}: src={st['src'].split('/')[-1]} still={st['still']} "
+                          f"canvas={st['canvas']} caption={st['tag']} {st['title']!r}"))
+    failures = 0
     for ok, msg in cases:
         failures += not ok
         print(f"{'PASS' if ok else 'FAIL'} {msg}")
+    for w in (390, 1440):
+        n, b = frame_bytes(browser, w, "home-studio")
+        print(f"INFO one fully loaded slot (home-studio) at {w}: {n} frames, {b / 1024:.0f} KB transferred")
     return failures
 
 
@@ -528,7 +582,6 @@ def run():
                     url = BASE + path + ("?static" if mode == "static" else "")
                     page.goto(url, wait_until="load")
                     page.wait_for_timeout(600)
-                    early = page.evaluate("() => performance.getEntriesByType('resource').filter(e => e.name.includes('/media/slots/')).length")
                     top_motion = page.evaluate("() => { const s = document.querySelector('h1 .line > span'); return s ? getComputedStyle(s).transform : '' }")
                     scroll_through(page)
                     # A loop in view must be playing in motion mode, paused otherwise.
@@ -565,15 +618,13 @@ def run():
                     want = sorted(s["id"] for s in SLOTS if PAGE_PATH[s["page"]] == path)
                     if sorted(x["id"] for x in data["slots"]) != want:
                         probs.append(f"slots {[x['id'] for x in data['slots']]} != config {want}")
-                    if early:
-                        probs.append(f"{early} slot video request(s) before scrolling")
-                    has_video = {s["id"]: bool(s["video"]) for s in SLOTS}
+                    if data["earlyFrames"]:
+                        probs.append(f"{data['earlyFrames']} frame request(s) started before the page finished loading")
+                    scrubbed = {s["id"]: bool(s.get("frames")) for s in SLOTS}
                     for x in data["slots"]:
-                        want_video = mode == "motion" and has_video[x["id"]]
-                        if not x["still"] or x["video"] != want_video:
-                            probs.append(f"slot {x['id']}: still={x['still']} video={x['video']}, want video={want_video} in {mode}")
-                        if x["video"] and not (x["posterIsStill"] and x["paused"]):
-                            probs.append(f"slot {x['id']}: poster matches still={x['posterIsStill']} paused off screen={x['paused']}")
+                        want_canvas = mode == "motion" and scrubbed[x["id"]]
+                        if not x["still"] or x["canvas"] != want_canvas:
+                            probs.append(f"slot {x['id']}: still={x['still']} canvas={x['canvas']}, want canvas={want_canvas} in {mode}")
                     if data["hiddenCaps"]:
                         probs.append(f"{data['hiddenCaps']} captions still hidden")
                     if vid_state is not None and vid_state != (mode == "motion"):
@@ -593,11 +644,13 @@ def run():
                         print("    -", pr)
                     report.append({"path": path, "w": w, "mode": mode, "problems": probs})
                     ctx.close()
-        failures += slot_checks(browser)
+        webkit = p.webkit.launch()
+        failures += slot_checks(browser, webkit, p.devices)
+        webkit.close()
         failures += link_checks(browser)
         failures += contact_checks(browser)
         failures += tour_checks(browser)
-        for path in ("/", "/ai-work/"):
+        for path in ("/", "/ai-work/", "/360/"):
             failures += first_load_check(browser, path)
         browser.close()
     (OUT / "report.json").write_text(json.dumps(report, indent=1))
