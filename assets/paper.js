@@ -32,6 +32,17 @@
     });
   }
 
+  // The contact address is put together here so it never sits whole in a page's source.
+  var mailSpot = document.querySelector('[data-email]');
+  if (mailSpot) {
+    var parts = ['terrygatesphoto', 'gmail', 'com'];
+    var addr = parts[0] + String.fromCharCode(64) + parts[1] + '.' + parts[2];
+    var mail = document.createElement('a');
+    mail.href = 'mailto:' + addr;
+    mail.textContent = addr;
+    mailSpot.appendChild(mail);
+  }
+
   if (!motion) return;
   if (!window.gsap || !window.ScrollTrigger) { root.classList.remove('motion'); return; }
 

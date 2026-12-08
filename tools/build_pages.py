@@ -640,7 +640,7 @@ def about():
     <h2 class="h2" id="contact">Direct <em>inquiries.</em></h2>
     <p class="micro">Las Vegas · open to Los Angeles, New York and remote</p>
     <ul class="contact-list">
-      <li>Email <a href="mailto:terrygatesphoto@gmail.com">terrygatesphoto@gmail.com</a></li>
+      <li data-email>Email <noscript>terrygatesphoto [at] gmail [dot] com</noscript></li>
       <li><a href="https://www.instagram.com/terrygates/" rel="noopener">Instagram @terrygates</a></li>
     </ul>
   </div>
