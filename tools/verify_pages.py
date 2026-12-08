@@ -16,7 +16,13 @@ OUT = Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
 PAGES = ["/", "/photography/", "/ai-work/", "/about/"]
 WIDTHS = [390, 820, 1440]
-FORBIDDEN = re.compile(r"photos/(ai-|3d-|360)|studio-07|lifestyle-(02|14|15|16)|ai-16|plate-0[67]")
+FORBIDDEN = re.compile(r"photos/(ai-|3d-|360)|studio-07|lifestyle-(02|14|15|16)|ai-0?8\b|ai-16|plate-0[67]")
+ROOT = Path(__file__).resolve().parent.parent
+_slots_text = (ROOT / "assets" / "slots.js").read_text(encoding="utf-8")
+SLOTS = json.loads(_slots_text[_slots_text.index("["):_slots_text.rindex("]") + 1])
+SLOT_IMAGES = {"studio-04", "studio-11", "lifestyle-23", "ai-05", "studio-08", "lifestyle-21"}
+# The old site's photos/ai-08.jpg is a different picture (a beauty close-up) kept with the old folders.
+OLD_SITE_FILES = {"photos/ai-08.jpg"}
 
 PROBE = r"""
 () => {
@@ -57,6 +63,10 @@ PROBE = r"""
   out.motionReady = document.documentElement.classList.contains('motion-ready');
   out.hiddenCaps = [...document.querySelectorAll('.cap')].filter(c => getComputedStyle(c).visibility === 'hidden').length;
   out.current = [...document.querySelectorAll('[aria-current="page"]')].map(a => a.getAttribute('href'));
+  out.slots = [...document.querySelectorAll('[data-slot]')].map(f => {
+    const i = f.querySelector('.slot-frame img');
+    return {id: f.dataset.slot, still: !!i && i.complete && i.naturalWidth > 0, video: !!f.querySelector('video')};
+  });
   return out;
 }
 """
@@ -73,8 +83,94 @@ def scroll_through(page):
     page.wait_for_timeout(1500)
 
 
-def run():
+def static_checks():
+    """Config shape, and no trace of ai-08 (the bathhouse still) in the redesign."""
+    probs = []
+    ids = [s["id"] for s in SLOTS]
+    if len(SLOTS) != 6 or len(set(ids)) != 6 or {s["image"] for s in SLOTS} != SLOT_IMAGES:
+        probs.append(f"slot config: {len(SLOTS)} slots, images {sorted(s['image'] for s in SLOTS)}")
+    for s in SLOTS:
+        if s["image"].startswith("ai-") != (s["page"] == "/ai-work/"):
+            probs.append(f"slot {s['id']}: {s['image']} on {s['page']} breaks the PHOTO/AI split")
+    built = [ROOT / p for p in ("index.html", "photography/index.html", "ai-work/index.html", "about/index.html")]
+    for f in built + sorted((ROOT / "assets").glob("*")) + [ROOT / "media" / "MANIFEST.md", ROOT / "tools" / "build_pages.py"]:
+        text = f.read_text(encoding="utf-8")
+        for word in ("ai-08", "bathhouse"):
+            if word in text:
+                probs.append(f"{word} in {f.relative_to(ROOT)}")
+    files = [p for p in ROOT.rglob("*ai-08*") if ".git" not in p.parts]
+    for p in files:
+        if str(p.relative_to(ROOT)) not in OLD_SITE_FILES:
+            probs.append(f"file {p.relative_to(ROOT)} exists")
+    print(f"{'PASS' if not probs else 'FAIL'} static: 6 slots in config, no ai-08/bathhouse in pages, assets or media")
+    for pr in probs:
+        print("    -", pr)
+    return bool(probs)
+
+
+SLOT_STATE = """f => { const v = f.querySelector('video'); const i = f.querySelector('.slot-frame img');
+  return {video: v ? {t: v.currentTime, paused: v.paused} : null, live: f.classList.contains('slot-live'),
+          still: i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().height > 10}; }"""
+
+
+def slot_case(browser, w, slot_id, src, mode="motion", init=""):
+    """Override one slot's video, scroll it into view, sample, scroll away, sample."""
+    ctx = browser.new_context(viewport={"width": w, "height": 900 if w > 600 else 844},
+                              reduced_motion="reduce" if mode == "reduced" else "no-preference")
+    ctx.add_init_script(f"window.__slotOverrides = {json.dumps({slot_id: src})};{init}")
+    page = ctx.new_page()
+    console, pageerrors, requested = [], [], []
+    page.on("request", lambda r: src in r.url and requested.append(r.url))
+    page.on("console", lambda m: m.type == "error" and console.append(m.text))
+    page.on("pageerror", lambda e: pageerrors.append(str(e)))
+    path = next(s["page"] for s in SLOTS if s["id"] == slot_id)
+    page.goto(BASE + path + ("?static" if mode == "static" else ""), wait_until="load")
+    page.wait_for_timeout(600)
+    sel = f'[data-slot="{slot_id}"]'
+    page.eval_on_selector(sel, "f => f.scrollIntoView({block: 'center'})")
+    page.wait_for_timeout(2000)
+    a = page.eval_on_selector(sel, SLOT_STATE)
+    page.wait_for_timeout(1000)
+    b = page.eval_on_selector(sel, SLOT_STATE)
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(800)
+    c = page.eval_on_selector(sel, SLOT_STATE)
+    ctx.close()
+    b["requested"] = bool(requested)
+    return a, b, c, console, pageerrors
+
+
+def slot_checks(browser):
     failures = 0
+    slow = "Object.defineProperty(navigator, 'connection', {value: {saveData: %s, effectiveType: '%s'}});"
+    cases = []
+    for w in (390, 1440):
+        a, b, c, con, pe = slot_case(browser, w, "home-studio", "/media/loops/loop-04.mp4")
+        ok = (a["video"] and b["video"] and b["video"]["t"] > a["video"]["t"] and not b["video"]["paused"]
+              and c["video"] and c["video"]["paused"] and not con and not pe)
+        cases.append((ok, f"slot plays in view, pauses away at {w}: t={a['video'] and round(a['video']['t'], 2)}->"
+                          f"{b['video'] and round(b['video']['t'], 2)} paused_after_scroll={c['video'] and c['video']['paused']} errors={len(con) + len(pe)}"))
+    for label, mode, init in (("reduced motion", "reduced", ""), ("?static", "static", ""),
+                              ("saveData", "motion", slow % ("true", "4g")), ("3g", "motion", slow % ("false", "3g"))):
+        a, b, c, con, pe = slot_case(browser, 390, "home-studio", "/media/loops/loop-04.mp4", mode, init)
+        ok = not b["requested"] and b["video"] is None and b["still"] and not con and not pe
+        cases.append((ok, f"slot keeps the still under {label}: requested={b['requested']} video={bool(b['video'])} still={b['still']} errors={len(con) + len(pe)}"))
+    a, b, c, con, pe = slot_case(browser, 390, "ai-pool", "/media/loops/loop-04.jpg?slot-test")
+    ok = b["requested"] and b["video"] is None and not b["live"] and b["still"] and not con and not pe
+    cases.append((ok, f"slot with a non-video file falls back to the still: requested={b['requested']} video={bool(b['video'])} still={b['still']} console={con} pageerrors={pe}"))
+    a, b, c, con, pe = slot_case(browser, 390, "photo-coral", "/media/slots/missing.mp4")
+    browser_404 = all(re.search(r"Failed to load resource.*404", m) for m in con)
+    ok = b["requested"] and b["video"] is None and not b["live"] and b["still"] and browser_404 and not pe
+    cases.append((ok, f"slot with a missing file falls back to the still: requested={b['requested']} video={bool(b['video'])} still={b['still']} "
+                      f"page errors={len(pe)} console={len(con)} (browser 404 line only: {browser_404})"))
+    for ok, msg in cases:
+        failures += not ok
+        print(f"{'PASS' if ok else 'FAIL'} {msg}")
+    return failures
+
+
+def run():
+    failures = int(static_checks())
     report = []
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--autoplay-policy=no-user-gesture-required"])
@@ -125,6 +221,12 @@ def run():
                     only = {"/photography/": "PHOTO", "/ai-work/": "AI"}.get(path)
                     if only and any(t != only for t in data["tags"]):
                         probs.append(f"non-{only} tag on {path}")
+                    want = sorted(s["id"] for s in SLOTS if s["page"] == path)
+                    if sorted(x["id"] for x in data["slots"]) != want:
+                        probs.append(f"slots {[x['id'] for x in data['slots']]} != config {want}")
+                    for x in data["slots"]:
+                        if not x["still"] or x["video"]:
+                            probs.append(f"slot {x['id']}: still={x['still']} video={x['video']} with empty src")
                     if data["hiddenCaps"]:
                         probs.append(f"{data['hiddenCaps']} captions still hidden")
                     if vid_state is not None and vid_state != (mode == "motion"):
@@ -144,6 +246,7 @@ def run():
                         print("    -", pr)
                     report.append({"path": path, "w": w, "mode": mode, "problems": probs})
                     ctx.close()
+        failures += slot_checks(browser)
         # Home first-load transfer at 390 (no scrolling, lazy media excluded by not scrolling).
         ctx = browser.new_context(viewport={"width": 390, "height": 844})
         page = ctx.new_page()
