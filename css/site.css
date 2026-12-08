@@ -170,6 +170,8 @@ a { color: inherit; }
   text-transform: uppercase;
 }
 
+.hero-copy p span { white-space: nowrap; }
+
 .hero-veil {
   position: absolute;
   inset: 0;
@@ -224,7 +226,8 @@ a { color: inherit; }
   padding: 14vh var(--pad) 12vh;
 }
 
-.clients h2 {
+.clients h2,
+.ai-top h2 {
   margin: 0 0 2.5rem;
   text-align: center;
   font-family: var(--serif);
@@ -263,6 +266,20 @@ a { color: inherit; }
 }
 
 .block { background: var(--paper); color: var(--ink); }
+
+.ai-top { padding: 12vh var(--pad) 10vh; }
+
+.ai-top-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.ai-top-grid figure,
+.ai-gallery figure,
+.ai-films figure { margin: 0; }
+
+.ai-top-grid img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
 
 .opener {
   min-height: 100vh;
@@ -426,6 +443,7 @@ a { color: inherit; }
   text-align: center;
   padding: 12vh var(--pad);
   background: var(--ink);
+  color: var(--paper);
 }
 
 .contact h2 {
@@ -463,11 +481,54 @@ a { color: inherit; }
 .view-all:hover,
 .view-all:focus-visible { color: var(--rust); }
 
-body[data-page="tours"] { background: var(--paper); color: var(--ink); }
+body[data-page="tours"],
+body[data-page="ai"] { background: var(--paper); color: var(--ink); }
 
 .tours { padding: 18vh var(--pad) 12vh; }
 
 .tours .eyebrow { color: var(--ink); }
+
+.ai-page h1 { font-weight: 300; }
+
+.ai-page h2 {
+  margin: 4.5rem 0 1.4rem;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ai-intro { margin: 0; max-width: 38rem; font-size: clamp(1.05rem, 2vw, 1.35rem); }
+
+.credits { list-style: none; margin: 0; padding: 0; max-width: 46rem; }
+
+.credits li {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--mist);
+}
+
+.credits .year {
+  padding-top: 0.2rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+.ai-tools { margin: 1.4rem 0 0; max-width: 46rem; }
+
+.ai-gallery { columns: 3; column-gap: 0.75rem; }
+
+.ai-gallery figure { break-inside: avoid; margin-bottom: 1.2rem; }
+
+.ai-films { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 0.75rem; }
+
+.ai-films video { display: block; width: 100%; height: auto; background: var(--ink); }
+
+.ai-page .view-all { margin: 4.5rem 0 0; }
 
 .tour-mosaic {
   display: grid;
@@ -522,6 +583,7 @@ body[data-page="tours"] { background: var(--paper); color: var(--ink); }
     pointer-events: auto;
   }
   .featured { grid-template-columns: 1fr 1fr; }
+  .ai-gallery { columns: 2; }
   .columns { grid-template-columns: 1fr; gap: 0.2rem; }
 }
 
@@ -537,7 +599,12 @@ body[data-page="tours"] { background: var(--paper); color: var(--ink); }
   .h-track img { width: 100%; height: auto; max-width: 100%; }
   .studio-grid,
   .clip-grid,
-  .tour-grid { grid-template-columns: 1fr; }
+  .tour-grid,
+  .ai-films { grid-template-columns: 1fr; }
+  .ai-top-grid { grid-template-columns: 1fr 1fr; }
+  .ai-top-grid figure:first-child { grid-column: 1 / -1; }
+  .ai-gallery { columns: 1; }
+  .credits li { grid-template-columns: 1fr; gap: 0.2rem; }
   .ai-card { position: static; min-height: 0; }
 }
 

@@ -8,7 +8,7 @@ You will add one image file and one line in a list. You do not need to edit the 
 
 1. Save the photograph as a JPEG in the `photos` folder. Use the same kind of name as the files already there, such as `lifestyle-31.jpg`. Keep the long edge at 2000 pixels or under.
 2. Open `data/portfolio.json` in a text editor.
-3. Find the section that should show the photograph. The sections are `lifestyle`, `studio`, `360`, `event`, `3d`, and `ai`.
+3. Find the section that should show the photograph. The sections are `lifestyle`, `studio`, `360`, `event`, and `ai`.
 4. Add one object at the end of that section's `photos` list. Copy the commas from the line above it.
 5. Save the file and refresh the site. The new photograph appears in that section.
 
@@ -31,3 +31,7 @@ Example line for a lifestyle photograph:
 ```
 
 Use the real tour address in `url`. The home page shows the first five pieces and links to the 360 page. The 360 page lists every piece and opens each tour in a new tab. The page draws the View 360 label. Do not put that label in the JSON.
+
+## AI Work page
+
+`ai-work/index.html` is a static page. Its images and films are in `photos/ai-work/`. Edit the HTML directly to add a piece.
