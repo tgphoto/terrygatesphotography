@@ -241,7 +241,7 @@ def footer(current):
     <div class="foot-text">
       <p class="micro">AI Creative Director · Art Director · Fashion and Beauty</p>
       <p>Based in Las Vegas. Open to relocation to Los Angeles or New York, and to remote work.</p>
-      <p><a class="link" href="https://www.instagram.com/terrygates/" rel="noopener">Instagram @terrygates</a><br>Email [contact email]</p>
+      <p><a class="link" href="https://www.instagram.com/terrygates/" rel="noopener">Instagram @terrygates</a></p>
     </div>
   </div>
   <div class="wrap foot-rule"><p class="micro">© Terry Gates</p><a class="micro" href="#top">Back to top</a></div>
@@ -640,7 +640,7 @@ def about():
     <h2 class="h2" id="contact">Direct <em>inquiries.</em></h2>
     <p class="micro">Las Vegas · open to Los Angeles, New York and remote</p>
     <ul class="contact-list">
-      <li>Email [contact email]</li>
+      <li>Email <a href="mailto:terrygatesphoto@gmail.com">terrygatesphoto@gmail.com</a></li>
       <li><a href="https://www.instagram.com/terrygates/" rel="noopener">Instagram @terrygates</a></li>
     </ul>
   </div>
