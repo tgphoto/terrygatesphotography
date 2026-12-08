@@ -34,22 +34,22 @@ Use the real tour address in `url`. The home page shows the first five pieces an
 
 ## Scroll-video slots
 
-Six photos on the redesigned pages can turn into a short muted video while they are on screen. The list lives in `assets/slots.js`.
+Six photos on the redesigned pages can turn into a short muted video while they are on screen. The list lives in `assets/slots.js`. Two slots have a video; the other four show the still.
 
-| Slot id | Page | Image |
-|---|---|---|
-| `home-studio` | `home` (Home) | `studio-04` |
-| `home-lifestyle` | `home` (Home) | `lifestyle-23` |
-| `photo-coral` | `photography` | `studio-11` |
-| `photo-portrait` | `photography` | `studio-08` |
-| `photo-gown` | `photography` | `lifestyle-21` |
-| `ai-pool` | `ai-work` | `ai-05` |
+| Slot id | Page | Image | Video |
+|---|---|---|---|
+| `home-studio` | `home` (Home) | `studio-04` | `media/slots/home-studio.mp4` |
+| `home-lifestyle` | `home` (Home) | `lifestyle-23` | none (still) |
+| `photo-coral` | `photography` | `studio-11` | none (still) |
+| `photo-portrait` | `photography` | `studio-08` | `media/slots/photo-portrait.mp4` |
+| `photo-gown` | `photography` | `lifestyle-21` | none (still) |
+| `ai-pool` | `ai-work` | `ai-05` | none (still) |
 
-To add a video, save an MP4 (for example in `media/slots/`) and put its path in that slot's `"video"` field, such as `"video": "media/slots/studio-04.mp4"`. No other change is needed. Write the path relative to the site root, with no leading slash: the page resolves it against the site root, so the same value works on every page, at the domain root and on a preview served from a sub-path. A leading slash would point at the domain root and break the preview. Keep the video's content true to the slot's caption tag: a PHOTO slot needs camera footage, and only the AI slot can take an AI video.
+To add a video, save an MP4 (for example in `media/slots/`) and put its path in that slot's `"video"` field, such as `"video": "media/slots/home-studio.mp4"`. Keep slot videos in `media/slots/`; the verifier rejects any other folder, so the AI Work loops can't become slot videos by mistake. No other change is needed. Write the path relative to the site root, with no leading slash: the page resolves it against the site root, so the same value works on every page, at the domain root and on a preview served from a sub-path. A leading slash would point at the domain root and break the preview. Keep the video's content true to the slot's caption tag: a PHOTO slot needs camera footage, and only the AI slot can take an AI video.
 
 The still is always the poster and the fallback. The page keeps the still when:
 
-- the `video` field is empty (all six ship empty),
+- the `video` field is empty,
 - the visitor prefers reduced motion, or the page is opened with `?static`,
 - the connection is slow (Save-Data on, or 2G or 3G),
 - the video fails to load or is not a playable file.
