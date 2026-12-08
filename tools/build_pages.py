@@ -87,16 +87,38 @@ PLATES = [
     ("03", "plate-03", "TG-RO-009", "pale model framed by mauve velvet petal sculptures", None),
     ("04", "plate-04", "TG-RO-019", "a ridge runs down the forehead, eyes closed", None),
     ("05", "plate-05", "TG-RO-016", "glitter lips, black ribbon shape down the forehead", None),
-    ("06", "plate-08", "GEO-COL1-020", "two faces overlap behind a cut chrome visor", None),
-    ("07", "plate-09", "TG-RO-015", "glitter spheres orbit the head like planets", None),
-    ("08", "plate-10", "ISO-X-056", "dark textured hood in profile, green coral form over the eyes", None),
-    ("09", "plate-11", "ISO-X-002", "black lacquered mask, spiky crown, silver mesh mouth", None),
-    ("10", "plate-12", "ISO-X-006", "face framed by flat neon-green organic shapes", None),
-    ("11", "plate-13", "EME-TG-095", "maximalist headdress of feathers, flowers and beads", None),
-    ("12", "plate-14", "BRE-TG-011", "jeweled fan headdress and crystal eye mask", None),
+    ("06", "plate-06", "TG-RO-040", "gold-chrome figure under a square frame headpiece on magenta", None),
+    ("07", "plate-07", "TG-RO-036", "red chrome brow and ear sculpture, liquid-metal collar", None),
+    ("08", "plate-08", "GEO-COL1-020", "two faces overlap behind a cut chrome visor", None),
+    ("09", "plate-09", "TG-RO-015", "glitter spheres orbit the head like planets", None),
+    ("10", "plate-10", "ISO-X-056", "dark textured hood in profile, green coral form over the eyes", None),
+    ("11", "plate-11", "ISO-X-002", "black lacquered mask, spiky crown, silver mesh mouth", None),
+    ("12", "plate-12", "ISO-X-006", "face framed by flat neon-green organic shapes", None),
+    ("13", "plate-13", "EME-TG-095", "maximalist headdress of feathers, flowers and beads", None),
+    ("14", "plate-14", "BRE-TG-011", "jeweled fan headdress and crystal eye mask", None),
 ]
 for num, key, ref, desc, credit in PLATES:
     MEDIA[key] = (f"media/distorted/{key}.jpg", AI, f"Plate {num}", f"AI image, Distorted Beauty plate {num}: {desc}", "2022–23")
+
+# Older AI art, 2022-2023, from the live site's AI art gallery. AI Work page only.
+OLDER = [
+    ("01", "Monochrome floral headdress"),
+    ("02", "Carved stone opening"),
+    ("03", "Spiked leather by the water"),
+    ("04", "Stone form in shadow"),
+    ("05", "Collage with flower and mountains"),
+    ("06", "Orchid at the lips"),
+    ("07", "Painted figure with serpents"),
+    ("08", "Teal liner, red lip"),
+    ("09", "Figure, arms raised"),
+    ("10", "Red hair, blue shadow"),
+    ("11", "Winged figure, gold collar"),
+    ("12", "Silhouette in lines of light"),
+    ("13", "Gold headdress portrait"),
+]
+for num, title in OLDER:
+    MEDIA[f"older-{num}"] = (f"media/older/older-{num}.jpg", AI, f"Older AI art, 2022–2023 — {title}",
+                             f"Older AI art, 2022 to 2023: {title.lower()}", None)
 
 E = html.escape
 
@@ -348,15 +370,15 @@ def home():
   {section_head("03", "Series", "an archive", ["Distorted beauty,", "2022 to 2023."],
                 "<p>Generative beauty portraits from the early AI years, kept as numbered plates.</p>", "db-title")}
   <div class="plates-teaser">
-    {''.join(plate(n) for n in ("01", "07", "11"))}
+    {''.join(plate(k) for k in ("plate-01", "plate-09", "plate-13"))}
   </div>
   <p class="more"><a class="link" href="/ai-work/#distorted-beauty">See the series</a></p>
 </section>"""
     return page("/", "Terry Gates — AI Creative Director, Art Director, Fashion and Beauty", "home", main)
 
 
-def plate(num, sizes="(min-width: 768px) 300px, 42vw"):
-    n, key, ref, _, credit = next(p for p in PLATES if p[0] == num)
+def plate(key, sizes="(min-width: 768px) 300px, 42vw"):
+    n, _, ref, _, credit = next(p for p in PLATES if p[1] == key)
     extra = f'<span class="cap-credit">{E(credit)}</span>' if credit else ""
     fig_html = fig(key, "plate", sizes=sizes)
     fig_html = fig_html.replace('<figure class="fig plate"',
@@ -489,8 +511,10 @@ def ai_work():
     index = "".join(
         f'<li><a href="#plate-{n}"><span class="plate-num">{n}</span><span>{ref}</span><span>2022–23</span></a></li>'
         for n, _, ref, _, _ in PLATES)
-    feature = "".join(plate(n, "(min-width: 768px) 34vw, 84vw") for n in ("01", "07"))
-    rest = "".join(plate(n) for n, *_ in PLATES if n not in ("01", "07"))
+    featured = ("plate-01", "plate-09")
+    feature = "".join(plate(k, "(min-width: 768px) 34vw, 84vw") for k in featured)
+    rest = "".join(plate(k) for _, k, *_ in PLATES if k not in featured)
+    older = "".join(fig(f"older-{n}", "older-fig", sizes="(min-width: 768px) 24vw, 44vw") for n, _ in OLDER)
     main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
   <p class="vertical display" aria-hidden="true">Generative imagery &amp; film.</p>
   <span class="script">since 2020</span>
@@ -526,11 +550,17 @@ def ai_work():
   {section_head("03", "Series", "an archive", ["Distorted beauty,", "2022 to 2023."],
                 "<p>Generative beauty portraits from 2022 and 2023, kept as numbered plates with their archive references. Shown at their original small size.</p>", "distorted-beauty")}
   <div class="db-grid">
-    <nav class="db-index" aria-label="Plates"><p class="micro">Plate directory (01–12)</p><ol>{index}</ol></nav>
+    <nav class="db-index" aria-label="Plates"><p class="micro">Plate directory (01–{PLATES[-1][0]})</p><ol>{index}</ol></nav>
     <div class="db-plates">
       <div class="db-feature">{feature}</div>
       <div class="db-mats">{rest}</div>
     </div>
+  </div>
+  <div class="older" aria-labelledby="older-art">
+    <p class="micro sec-label">Archive <span class="sec-dash" aria-hidden="true"></span> 2022–2023</p>
+    <h3 class="h2" id="older-art">Older AI <em>art.</em></h3>
+    <div class="body-measure"><p>Earlier generative pieces from 2022 and 2023, as they appeared in the site's AI art gallery.</p></div>
+    <div class="older-grid">{older}</div>
   </div>
 </section>"""
     return page("/ai-work/", "AI Work — Terry Gates", "ai-work", main)

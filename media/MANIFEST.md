@@ -44,3 +44,20 @@
 | loops/loop-05.mp4 (+ loop-05.jpg poster) | 640w, muted, ~480p source, show small (max ~480px wide) | R317 night street close-up, neon bokeh |
 | loops/loop-06.mp4 (+ loop-06.jpg poster) | 640w, muted, ~480p source, show small (max ~480px wide) | R313 night street, launderette, wet pavement |
 | loops/loop-07.mp4 (+ loop-07.jpg poster) | 640w, muted, ~480p source, show small (max ~480px wide) | R407 window light portrait, linen top |
+
+## Older AI art, 2022-2023 (tag AI). Copies of the live site's photos/ai-01..13 under new names; AI Work page only
+| file | what |
+|---|---|
+| older/older-01.jpg | monochrome floral headdress |
+| older/older-02.jpg | carved stone opening |
+| older/older-03.jpg | spiked leather by the water |
+| older/older-04.jpg | stone form in shadow |
+| older/older-05.jpg | collage with flower and mountains |
+| older/older-06.jpg | orchid at the lips |
+| older/older-07.jpg | painted figure with serpents |
+| older/older-08.jpg | teal liner, red lip |
+| older/older-09.jpg | figure, arms raised |
+| older/older-10.jpg | red hair, blue shadow |
+| older/older-11.jpg | winged figure, gold collar |
+| older/older-12.jpg | silhouette in lines of light |
+| older/older-13.jpg | gold headdress portrait |

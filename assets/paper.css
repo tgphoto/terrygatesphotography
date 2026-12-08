@@ -219,6 +219,17 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 }
 .fig.plate { scroll-margin-top: 30px; }
 
+/* older AI art: a loose masonry of mixed shapes under the plates */
+.older { margin-top: 110px; }
+.older .body-measure { margin: 16px 0 50px; }
+.older-grid { columns: 2; column-gap: 14px; }
+.older-fig { break-inside: avoid; margin-bottom: 40px; }
+@media (min-width: 768px) {
+  .older { margin-top: 160px; padding-left: calc(250px + 70px); }
+  .older-grid { columns: 3; column-gap: 23px; }
+  .older-fig { margin-bottom: 56px; }
+}
+
 /* ---------- about ---------- */
 .clients { max-width: 760px; }
 .client-list { margin-top: 26px; font: 22px/1.5 var(--serif); }
