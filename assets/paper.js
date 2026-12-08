@@ -92,78 +92,131 @@
     });
   });
 
-  // Scroll-video slots (config in assets/slots.js; tests may set window.__slotOverrides).
-  // The still stays as poster and fallback. A slot plays while on screen and pauses off screen
-  // rather than scrubbing currentTime with scroll: scrubbing seeks every frame, and phone decoders
-  // can only seek to keyframes, so a scrubbed clip stutters on iOS and Android, while play/pause
-  // runs the decoder at its own frame rate and costs nothing off screen.
-  // Clips play once and hold their last frame: each ends slightly pushed in, so a loop would jump
-  // back to the first frame on screen. A finished clip rewinds only once its slot is fully off
-  // screen, so the next visit starts again from the frame that matches the still.
+  // Scroll-scrub slots (config in assets/slots.js; tests may set window.__slotOverrides[id] to a
+  // frames object or null). A slot's motion is an image sequence drawn on a canvas over its still,
+  // with the frame picked from scroll progress: scrolling down plays it, scrolling back rewinds it,
+  // stopping freezes it. Each slot scrubs over its natural travel through the viewport (its top
+  // entering at the bottom to its bottom leaving at the top) instead of pinning, so the collage and
+  // grid layouts keep their shape and the motion runs for as long as the slot is visible.
+  // The still is the poster and the fallback. Frames start loading only after the page has loaded,
+  // four at a time: within a screen of the viewport a slot fetches every 8th frame, so a rough
+  // scrub is ready when it arrives; once it is on screen the rest follow, ahead of other slots'.
+  // Any missing frame drops the slot back to its still.
   var conn = navigator.connection;
   var slowNet = !!conn && (conn.saveData || /^(slow-2g|2g|3g)$/.test(conn.effectiveType || ''));
   var overrides = window.__slotOverrides || {};
-  // Slot paths are relative to the site root; data-root is the page's way back to it ("./" or "../").
+  // Frame paths are relative to the site root; data-root is the page's way back to it ("./" or "../").
   var siteRoot = new URL(document.body.dataset.root, location.href);
+  var wide = matchMedia('(min-width: 768px)').matches;
+  var queue = [];
+  var inFlight = 0;
+  function pump() {
+    while (inFlight < 4 && queue.length) {
+      var job = queue.shift();
+      if (job.slot.failed) continue;
+      inFlight++;
+      fetchFrame(job);
+    }
+  }
+  function fetchFrame(job) {
+    var im = new Image();
+    im.decoding = 'async';
+    im.onload = function () { inFlight--; job.slot.add(job.i, im); pump(); };
+    im.onerror = function () { inFlight--; job.slot.fail(); pump(); };
+    im.src = job.url;
+  }
+  function framesEvery(step, n, skip) {
+    var out = [];
+    for (var i = 0; i < n; i += step) if (!skip || i % skip) out.push(i);
+    return out;
+  }
   (window.TG_SLOTS || []).forEach(function (slot) {
     var fig = document.querySelector('[data-slot="' + slot.id + '"]');
-    var src = slot.id in overrides ? overrides[slot.id] : slot.video;
-    if (!fig || !src || slowNet) return;
+    var frames = slot.id in overrides ? overrides[slot.id] : slot.frames;
+    if (!fig || !frames || slowNet || !('IntersectionObserver' in window)) return;
     var img = fig.querySelector('.slot-frame img');
-    var video = null;
-    var btn = null;
-    var view = ScrollTrigger.create({
-      trigger: fig, start: 'top 85%', end: 'bottom 15%',
-      onToggle: function (self) {
-        if (!video) return;
-        if (self.isActive && !video.dataset.userPaused && !video.ended) video.play().catch(function () {});
-        else video.pause();
+    var width = (wide ? Math.max : Math.min).apply(null, frames.variants);
+    var dir = new URL(frames.dir + width + '/', siteRoot).href;
+    var images = [];
+    var loaded = 0;
+    var progress = 0;
+    var canvas = null;
+    var drawQueued = false;
+    var state = {
+      failed: false,
+      add: function (i, im) {
+        images[i] = im;
+        loaded++;
+        if (canvas) canvas.dataset.loaded = loaded;
+        queueDraw();
+      },
+      fail: function () {
+        if (state.failed) return;
+        state.failed = true;
+        if (canvas) canvas.remove();
+        fig.classList.remove('slot-live');
+        trigger.kill();
       }
-    });
-    function rewind() {
-      if (!video || !video.ended) return;
-      video.currentTime = 0;
-      if (btn) btn.hidden = false;
-    }
-    ScrollTrigger.create({ trigger: fig, start: 'top bottom', end: 'bottom top', onLeave: rewind, onLeaveBack: rewind });
-    function fallback() {
-      if (!video) return;
-      video.remove();
-      video = null;
-      fig.classList.remove('slot-live');
-      view.kill();
-    }
-    // The video element exists only once the slot is about one screen away, so nothing loads above the fold.
-    ScrollTrigger.create({
-      trigger: fig, start: 'top bottom+=400', once: true,
-      onEnter: function () {
-        video = document.createElement('video');
-        video.className = 'slot-video';
-        video.muted = true;
-        video.setAttribute('playsinline', '');
-        video.setAttribute('aria-hidden', 'true');
-        video.preload = 'none';
-        // The still is lazy, so it may not have picked its srcset file yet; reuse that file once it has.
-        var setPoster = function () { video && (video.poster = img.currentSrc); };
-        if (img.complete && img.currentSrc) setPoster(); else img.addEventListener('load', setPoster, { once: true });
-        video.addEventListener('error', fallback);
-        video.addEventListener('ended', function () { if (btn) btn.hidden = true; });
-        video.addEventListener('playing', function () {
-          if (fig.classList.contains('slot-live')) return;
-          fig.classList.add('slot-live');
-          btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'loop-toggle';
-          btn.setAttribute('aria-pressed', 'false');
-          btn.textContent = 'Pause';
-          fig.querySelector('.cap').appendChild(btn);
-          wireToggle(btn, video);
-        });
-        video.src = new URL(src, siteRoot).href;
-        img.parentNode.appendChild(video);
-        if (view.isActive) video.play().catch(function () {});
+    };
+    function nearestLoaded(i) {
+      for (var d = 0; d < frames.count; d++) {
+        if (images[i - d]) return i - d;
+        if (images[i + d]) return i + d;
       }
-    });
+      return -1;
+    }
+    function draw() {
+      drawQueued = false;
+      var i = nearestLoaded(Math.round(progress * (frames.count - 1)));
+      if (state.failed || i < 0) return;
+      if (!canvas) {
+        canvas = document.createElement('canvas');
+        canvas.className = 'slot-canvas';
+        canvas.setAttribute('aria-hidden', 'true');
+        canvas.dataset.count = frames.count;
+        canvas.dataset.loaded = loaded;
+        img.parentNode.appendChild(canvas);
+      }
+      var scale = Math.min(window.devicePixelRatio || 1, 2);
+      var w = Math.round(canvas.clientWidth * scale);
+      var h = Math.round(canvas.clientHeight * scale);
+      if (!w || !h) return;
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      // Cover-fit, like the still's object-fit, so the frame lines up with the poster.
+      var im = images[i];
+      var fit = Math.max(w / im.naturalWidth, h / im.naturalHeight);
+      var dw = im.naturalWidth * fit;
+      var dh = im.naturalHeight * fit;
+      canvas.getContext('2d').drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      canvas.dataset.frame = i;
+      fig.classList.add('slot-live');
+    }
+    function queueDraw() {
+      if (!drawQueued) { drawQueued = true; requestAnimationFrame(draw); }
+    }
+    function track(self) { progress = self.progress; queueDraw(); }
+    var trigger = ScrollTrigger.create({ trigger: fig, start: 'top bottom', end: 'bottom top', onUpdate: track, onRefresh: track });
+    function job(i) { return { slot: state, i: i, url: dir + 'f' + ('00' + (i + 1)).slice(-3) + '.webp' }; }
+    function watch(margin, onEnter) {
+      var io = new IntersectionObserver(function (entries) {
+        if (!entries[entries.length - 1].isIntersecting) return;
+        io.disconnect();
+        onEnter();
+        pump();
+      }, { rootMargin: margin });
+      io.observe(fig);
+    }
+    function start() {
+      watch('100% 0px', function () {
+        framesEvery(8, frames.count).concat(frames.count - 1).forEach(function (i) { queue.push(job(i)); });
+      });
+      watch('0px', function () {
+        var rest = framesEvery(4, frames.count, 8).concat(framesEvery(2, frames.count, 4), framesEvery(1, frames.count, 2));
+        queue.unshift.apply(queue, rest.filter(function (i) { return i !== frames.count - 1; }).map(job));
+      });
+    }
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start);
   });
 
   window.addEventListener('load', function () { ScrollTrigger.refresh(); });

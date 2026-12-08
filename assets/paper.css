@@ -63,7 +63,6 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .cap-loop { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); }
 .loop-toggle { display: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .loops-on .loop-toggle { display: inline; }
-.loops-on .loop-toggle[hidden] { display: none; }
 .loop-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--rec); display: inline-block; }
 
 /* ---------- header ---------- */
@@ -148,8 +147,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 
 /* scroll-video slots: the video sits over the still and fades in once it is playing */
 .slot-frame { position: relative; }
-.slot-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; }
-.slot-live .slot-video { opacity: 1; }
+.slot-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+.slot-live .slot-canvas { opacity: 1; }
 
 /* loops: small, never full-bleed */
 .fig--loop { max-width: 480px; }

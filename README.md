@@ -24,37 +24,55 @@ Example line for a lifestyle photograph:
 
 The redesigned 360 page (`360/index.html`) is built by `tools/build_pages.py` from its `TOURS` list.
 
-1. Save the tour's start view as `media/360/360-<tour>.jpg`, where `<tour>` is the folder in the tour address (`https://terrygates360.com/<tour>/`).
+1. Save the tour's poster still as `media/360/360-<tour>.jpg`, where `<tour>` is the folder in the tour address (`https://terrygates360.com/<tour>/`).
 2. Add a line to `TOURS` in `tools/build_pages.py`: tour, client, title, year, an optional note, and a short description of the picture. Put `[client]` or `[year]` where no source gives the fact.
-3. Add a slot to `assets/slots.js`: `{"id": "360-<tour>", "page": "360", "image": "360-<tour>", "video": ""}`.
+3. Make its scroll frames with `python3 tools/make_frames.py 360-<tour> <clip.mp4>` and add a slot to `assets/slots.js`: `{"id": "360-<tour>", "page": "360", "image": "360-<tour>", "frames": <the printed entry>}` (see "Scroll-scrub slots").
 4. Run `python3 tools/build_pages.py`.
 
 Each tile links straight to its tour page and opens it in a new tab. Never link the bare `https://terrygates360.com/`: its home page is broken. The grid fills evenly with a ninth tile, but none is planned.
 
-## Scroll-video slots
+## Scroll-scrub slots
 
-Six photos on the redesigned pages can turn into a short muted video while they are on screen. The list lives in `assets/slots.js`. Five slots have a video; ai-pool shows its still while its video is in draft.
+Fourteen photos on the redesigned pages are slots, listed in `assets/slots.js`. Thirteen are scroll-scrubbed: their motion follows the scroll. Scrolling down plays it forward, scrolling back rewinds it, and stopping freezes it. `ai-pool` stays a still.
 
-| Slot id | Page | Image | Video |
+| Slot id | Page | Image (poster) | Frames |
 |---|---|---|---|
-| `home-studio` | `home` (Home) | `studio-04` | `media/slots/home-studio.mp4` |
-| `home-lifestyle` | `home` (Home) | `lifestyle-23` | `media/slots/home-lifestyle.mp4` |
-| `photo-coral` | `photography` | `studio-11` | `media/slots/photo-coral.mp4` |
-| `photo-portrait` | `photography` | `studio-08` | `media/slots/photo-portrait.mp4` |
-| `photo-gown` | `photography` | `lifestyle-21` | `media/slots/photo-gown.mp4` |
-| `ai-pool` | `ai-work` | `older-10` | none (still; video in draft) |
+| `home-studio` | `home` | `studio-04` | 72 |
+| `home-lifestyle` | `home` | `lifestyle-23` | 72 |
+| `photo-coral` | `photography` | `studio-11` | 48 |
+| `photo-portrait` | `photography` | `studio-08` | 72 |
+| `photo-gown` | `photography` | `lifestyle-21` | 72 |
+| `ai-pool` | `ai-work` | `older-10` | none (still) |
+| `360-freetown` | `360` | `360-freetown` | 48 |
+| `360-vsing` | `360` | `360-vsing` | 72 |
+| `360-vf` | `360` | `360-vf` | 48 |
+| `360-smt` | `360` | `360-smt` | 60 |
+| `360-j360` | `360` | `360-j360` | 60 |
+| `360-mf1` | `360` | `360-mf1` | 72 |
+| `360-anubis` | `360` | `360-anubis` | 48 |
+| `360-10b` | `360` | `360-10b` | 48 |
 
-The 360 page adds eight more slots, `360-<tour>`, one per tile. They are all stills.
+### How it works
 
-To add a video, save an MP4 (for example in `media/slots/`) and put its path in that slot's `"video"` field, such as `"video": "media/slots/home-studio.mp4"`. Keep slot videos in `media/slots/`; the verifier rejects any other folder, so the AI Work loops can't become slot videos by mistake. No other change is needed. Write the path relative to the site root, with no leading slash: the page resolves it against the site root, so the same value works on every page, at the domain root and on a preview served from a sub-path. A leading slash would point at the domain root and break the preview. Keep the video's content true to the slot's caption tag: a PHOTO slot needs camera footage, and only the AI slot can take an AI video.
+The motion is an image sequence drawn on a `<canvas>` laid over the photo, which stays as the poster. GSAP ScrollTrigger maps the slot's scroll progress to a frame. Each slot scrubs over its natural trip through the screen, from its top entering at the bottom to its bottom leaving at the top, which is about one and a half screens of scrolling. Slots are not pinned, so the collage, board and grid layouts keep their shape and the motion runs for as long as the slot is visible.
 
-The still is always the poster and the fallback. The page keeps the still when:
+Frames start loading only after the page has loaded, four at a time. When a slot comes within a screen of the viewport it fetches every eighth frame, so a rough scrub is ready as soon as it scrolls in; once it is on screen the rest follow, ahead of other slots' frames. Phones get the 720-pixel frames and wider screens the 1280-pixel ones. The canvas sits exactly over the photo, so nothing shifts.
 
-- the `video` field is empty,
-- the visitor prefers reduced motion, or the page is opened with `?static`,
+### Adding or replacing a clip
+
+1. Make the frames: `python3 tools/make_frames.py <slot-id> <clip.mp4>`. It writes `media/frames/<slot-id>/720/` and `media/frames/<slot-id>/1280/` (`f001.webp`, `f002.webp`, ...). It keeps as many frames as fit (72, 60 or 48) at WebP quality 48 or better, within 2.4 MB for the 720 set and 5 MB for the 1280 set, and prints the sizes and the config entry.
+2. Paste the printed entry into that slot in `assets/slots.js`, for example `"frames": {"dir": "media/frames/home-studio/", "count": 72, "variants": [720, 1280]}`. Write `dir` relative to the site root, with no leading slash, so it works on every page and on a preview served from a sub-path. `count` is the number of frames and `variants` the widths on disk. Use `"frames": null` for a still.
+3. If you change which photo a slot uses, rebuild the pages with `python3 tools/build_pages.py`. The build stops if a slot's image is not on its page.
+
+Keep the motion true to the slot's caption tag: a PHOTO slot needs camera footage, and only an AI slot can take AI motion.
+
+### Fallbacks
+
+The photo is always the poster and the fallback. The page keeps it when:
+
+- the slot's `frames` is `null`,
+- JavaScript is off, the visitor prefers reduced motion, or the page is opened with `?static`,
 - the connection is slow (Save-Data on, or 2G or 3G),
-- the video fails to load or is not a playable file.
+- any frame fails to load.
 
-A slot's video element is created only when the slot comes within about one screen of the viewport. It plays once while the slot is on screen, holds its last frame, and pauses if the slot leaves first. The caption gets a Pause button while it plays. Once the slot is fully off screen a finished clip rewinds, so the next visit plays it again from the frame that matches the still.
-
-If you change which photo a slot uses, rebuild the pages with `python3 tools/build_pages.py`. The build stops if a slot's image is not on its page. Tests can override slot videos without editing the file by setting `window.__slotOverrides = {"slot-id": "media/path.mp4"}` before the page loads. `tools/verify_pages.py` does this.
+Tests can override a slot's frames without editing the file by setting `window.__slotOverrides = {"slot-id": {"dir": "...", "count": 72, "variants": [720, 1280]}}` (or `null`) before the page loads. The canvas exposes `data-frame` (the frame on screen), `data-loaded` and `data-count`. `tools/verify_pages.py` uses both.
