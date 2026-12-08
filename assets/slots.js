@@ -5,7 +5,7 @@
 window.TG_SLOTS = [
   {"id": "home-studio", "page": "home", "image": "studio-04", "video": "media/slots/home-studio.mp4"},
   {"id": "home-lifestyle", "page": "home", "image": "lifestyle-23", "video": "media/slots/home-lifestyle.mp4"},
-  {"id": "photo-coral", "page": "photography", "image": "studio-11", "video": ""},
+  {"id": "photo-coral", "page": "photography", "image": "studio-11", "video": "media/slots/photo-coral.mp4"},
   {"id": "photo-portrait", "page": "photography", "image": "studio-08", "video": "media/slots/photo-portrait.mp4"},
   {"id": "photo-gown", "page": "photography", "image": "lifestyle-21", "video": "media/slots/photo-gown.mp4"},
   {"id": "ai-pool", "page": "ai-work", "image": "ai-05", "video": ""},

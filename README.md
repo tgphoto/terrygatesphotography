@@ -33,13 +33,13 @@ Each tile links straight to its tour page and opens it in a new tab. Never link 
 
 ## Scroll-video slots
 
-Six photos on the redesigned pages can turn into a short muted video while they are on screen. The list lives in `assets/slots.js`. Four slots have a video; the other two show the still.
+Six photos on the redesigned pages can turn into a short muted video while they are on screen. The list lives in `assets/slots.js`. Five slots have a video; ai-pool shows its still while its video is in draft.
 
 | Slot id | Page | Image | Video |
 |---|---|---|---|
 | `home-studio` | `home` (Home) | `studio-04` | `media/slots/home-studio.mp4` |
 | `home-lifestyle` | `home` (Home) | `lifestyle-23` | `media/slots/home-lifestyle.mp4` |
-| `photo-coral` | `photography` | `studio-11` | none (still) |
+| `photo-coral` | `photography` | `studio-11` | `media/slots/photo-coral.mp4` |
 | `photo-portrait` | `photography` | `studio-08` | `media/slots/photo-portrait.mp4` |
 | `photo-gown` | `photography` | `lifestyle-21` | `media/slots/photo-gown.mp4` |
 | `ai-pool` | `ai-work` | `ai-05` | none (still; waiting on a new source image, ai-05 will leave this slot) |
