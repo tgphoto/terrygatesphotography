@@ -86,13 +86,13 @@ PLATES = [
     ("03", "plate-03", "TG-RO-009", "pale model framed by mauve velvet petal sculptures", None),
     ("04", "plate-04", "TG-RO-019", "a ridge runs down the forehead, eyes closed", None),
     ("05", "plate-05", "TG-RO-016", "glitter lips, black ribbon shape down the forehead", None),
-    ("06", "plate-08", "GEO-COL1-020", "two faces overlap behind a cut chrome visor", "with Georgina, makeup artist"),
+    ("06", "plate-08", "GEO-COL1-020", "two faces overlap behind a cut chrome visor", None),
     ("07", "plate-09", "TG-RO-015", "glitter spheres orbit the head like planets", None),
-    ("08", "plate-10", "ISO-X-056", "dark textured hood in profile, green coral form over the eyes", "with Isolde"),
-    ("09", "plate-11", "ISO-X-002", "black lacquered mask, spiky crown, silver mesh mouth", "with Isolde"),
-    ("10", "plate-12", "ISO-X-006", "face framed by flat neon-green organic shapes", "with Isolde"),
-    ("11", "plate-13", "EME-TG-095", "maximalist headdress of feathers, flowers and beads", "with Emerson"),
-    ("12", "plate-14", "BRE-TG-011", "jeweled fan headdress and crystal eye mask", "with Brede"),
+    ("08", "plate-10", "ISO-X-056", "dark textured hood in profile, green coral form over the eyes", None),
+    ("09", "plate-11", "ISO-X-002", "black lacquered mask, spiky crown, silver mesh mouth", None),
+    ("10", "plate-12", "ISO-X-006", "face framed by flat neon-green organic shapes", None),
+    ("11", "plate-13", "EME-TG-095", "maximalist headdress of feathers, flowers and beads", None),
+    ("12", "plate-14", "BRE-TG-011", "jeweled fan headdress and crystal eye mask", None),
 ]
 for num, key, ref, desc, credit in PLATES:
     MEDIA[key] = (f"media/distorted/{key}.jpg", AI, f"Plate {num}", f"AI image, Distorted Beauty plate {num}: {desc}", "2022–23")
@@ -114,7 +114,7 @@ def web_variants(rel):
     result = []
     for w in widths:
         dest = WEB / f"{Path(rel).stem}-{w}.jpg"
-        if not dest.exists():
+        if not dest.exists() or dest.stat().st_mtime < src.stat().st_mtime:
             WEB.mkdir(parents=True, exist_ok=True)
             im.convert("RGB").resize((w, round(oh * w / ow)), Image.LANCZOS).save(
                 dest, "JPEG", quality=78, progressive=True, optimize=True)
@@ -138,7 +138,8 @@ def fig(key, cls="", style="", sizes="(min-width: 768px) 30vw, 90vw", eager=Fals
     if rel.endswith(".mp4"):
         poster = rel[:-4] + ".jpg"
         pw, ph = Image.open(ROOT / poster).size
-        loop = '<span class="cap-loop"><i class="loop-dot" aria-hidden="true"></i>Loop</span>'
+        loop = ('<span class="cap-loop"><i class="loop-dot" aria-hidden="true"></i>Loop</span>'
+                '<button class="loop-toggle" type="button" aria-pressed="false">Pause</button>')
         return (f'<figure class="fig fig--loop {cls}"{attrs}{data}>'
                 f'<div class="loop-frame"><video class="loop" muted loop playsinline preload="none" poster="/{poster}" '
                 f'width="{pw}" height="{ph}" aria-label="{E(alt)}"><source src="/{rel}" type="video/mp4"></video></div>'
@@ -198,12 +199,16 @@ def header(current):
 </header>"""
 
 
-FOOT_THUMBS = ["studio-06", "ai-05", "studio-02", "ai-14", "plate-09"]
+FOOT_THUMBS = {
+    "photography": ["studio-06", "studio-02", "lifestyle-21", "studio-09", "lifestyle-18"],
+    "ai-work": ["ai-05", "ai-14", "ai-06", "ai-09", "plate-09"],
+}
+FOOT_MIXED = ["studio-06", "ai-05", "studio-02", "ai-14", "plate-09"]
 
 
-def footer():
+def footer(current):
     thumbs = "".join(
-        f'<li>{fig(k, "fig--thumb", sizes="(min-width: 768px) 120px, 18vw")}</li>' for k in FOOT_THUMBS)
+        f'<li>{fig(k, "fig--thumb", sizes="(min-width: 768px) 120px, 18vw")}</li>' for k in FOOT_THUMBS.get(current, FOOT_MIXED))
     return f"""<footer class="site-footer">
   <div class="wrap foot-grid">
     <div>
@@ -244,7 +249,7 @@ def section_head(num, label, script, title_lines, body="", hid=None):
 
 
 def page(path, title, current, main):
-    return f"{head(title, path)}\n<div id=\"top\"></div>\n{header(current)}\n<main id=\"main\">\n{main}\n</main>\n{footer()}"
+    return f"{head(title, path)}\n<div id=\"top\"></div>\n{header(current)}\n<main id=\"main\">\n{main}\n</main>\n{footer(current)}"
 
 
 # ---------- pages ----------

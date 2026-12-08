@@ -2,20 +2,30 @@
   var root = document.documentElement;
   var motion = root.classList.contains('motion');
 
-  // Muted loops play only while on screen, and never under reduced motion or ?static.
-  var videos = document.querySelectorAll('video.loop');
-  if (motion && 'IntersectionObserver' in window) {
+  // Muted loops play only while on screen, never under reduced motion or ?static,
+  // and stay paused once the visitor presses Pause.
+  var loopsAllowed = !new URLSearchParams(location.search).has('static') &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window;
+  if (loopsAllowed) {
+    root.classList.add('loops-on');
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         var v = e.target;
-        if (e.isIntersecting) {
-          v.play().catch(function () {});
-        } else {
-          v.pause();
-        }
+        if (e.isIntersecting && !v.dataset.userPaused) v.play().catch(function () {});
+        else v.pause();
       });
     }, { threshold: 0.25 });
-    videos.forEach(function (v) { io.observe(v); });
+    document.querySelectorAll('figure.fig--loop').forEach(function (fig) {
+      var v = fig.querySelector('video.loop');
+      var btn = fig.querySelector('.loop-toggle');
+      io.observe(v);
+      btn.addEventListener('click', function () {
+        var pause = !v.dataset.userPaused;
+        if (pause) { v.dataset.userPaused = '1'; v.pause(); } else { delete v.dataset.userPaused; v.play().catch(function () {}); }
+        btn.setAttribute('aria-pressed', String(pause));
+        btn.textContent = pause ? 'Play' : 'Pause';
+      });
+    });
   }
 
   if (!motion) return;

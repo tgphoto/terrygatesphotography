@@ -61,6 +61,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .cap-year, .cap-loop { white-space: nowrap; }
 .cap-credit { flex-basis: 100%; padding-left: 0; text-transform: none; letter-spacing: .04em; font-style: italic; }
 .cap-loop { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); }
+.loop-toggle { display: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.loops-on .loop-toggle { display: inline; }
 .loop-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--rec); display: inline-block; }
 
 /* ---------- header ---------- */
@@ -234,7 +236,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .wordmark--small { font-size: 30px; }
 .foot-thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 16px; max-width: 640px; }
 .fig--thumb img { aspect-ratio: 1; object-fit: cover; width: 100%; }
-.fig--thumb .cap { font-size: 8px; letter-spacing: .1em; }
+.fig--thumb .cap { font-size: 9.5px; letter-spacing: .1em; }
 .fig--thumb .cap-title, .fig--thumb .cap-rule, .fig--thumb .cap-year { display: none; }
 .foot-text { max-width: 320px; color: var(--muted); }
 .foot-text p { margin: 0 0 10px; }
