@@ -14,12 +14,12 @@
     studio: "parallax",
     "360": "teaser",
     event: "inset",
-    "3d": "circle",
     ai: "stack"
   };
 
   var HOME_TOUR_COUNT = 5;
   var TOUR_PAGE = "360/index.html";
+  var AI_PAGE = "ai-work/";
   var VIEW_LABEL = "View 360 ↗";
 
   function splitWords(el, text) {
@@ -104,12 +104,10 @@
     bar.className = "bar";
     bar.setAttribute("aria-hidden", "true");
     bar.textContent = "|";
-    var web = document.createElement("a");
-    web.href = copy.web;
-    web.textContent = copy.webLabel;
-    web.target = "_blank";
-    web.rel = "noopener";
-    links.append(ig, bar, web);
+    var ai = document.createElement("a");
+    ai.href = AI_PAGE;
+    ai.textContent = "AI Work";
+    links.append(ig, bar, ai);
   }
 
   function fillClients(copy) {
@@ -228,6 +226,7 @@
     nav.replaceChildren();
     [
       ["#bio", "About"],
+      [AI_PAGE, "AI Work"],
       ["#clients", "Clients"]
     ].concat(sections.map(function (section) {
       return ["#" + section.id, section.title];
@@ -357,20 +356,6 @@
       });
     });
 
-    var threeD = document.getElementById("3d");
-    if (threeD) threeD.querySelectorAll("img").forEach(function (img) {
-      gsap.fromTo(img, { clipPath: "circle(10% at 50% 50%)" }, {
-        clipPath: "circle(80% at 50% 50%)",
-        ease: "none",
-        scrollTrigger: {
-          trigger: img,
-          start: "top 90%",
-          end: "center 55%",
-          scrub: true
-        }
-      });
-    });
-
     var tourTiles = document.querySelectorAll(".tour-teaser .tour-peek");
     if (tourTiles.length) {
       gsap.fromTo(tourTiles, { opacity: 0.2, y: 36 }, {
@@ -481,15 +466,25 @@
     });
   }
 
+  function getJson(name) {
+    return fetch(asset("data/" + name)).then(function (res) {
+      if (!res.ok) throw new Error(name + " " + res.status);
+      return res.json();
+    });
+  }
+
   var page = document.body.getAttribute("data-page");
   initMenu();
 
+  if (page === "ai") {
+    getJson("copy.json")
+      .then(fillContact)
+      .catch(function (err) { console.error(err); });
+    return;
+  }
+
   if (page === "tours") {
-    fetch(asset("data/360.json"))
-      .then(function (res) {
-        if (!res.ok) throw new Error("360.json " + res.status);
-        return res.json();
-      })
+    getJson("360.json")
       .then(function (tours) {
         fillTours(tours);
         initToursMotion();
@@ -501,18 +496,9 @@
   if (page !== "home") return;
 
   Promise.all([
-    fetch(asset("data/copy.json")).then(function (res) {
-      if (!res.ok) throw new Error("copy.json " + res.status);
-      return res.json();
-    }),
-    fetch(asset("data/portfolio.json")).then(function (res) {
-      if (!res.ok) throw new Error("portfolio.json " + res.status);
-      return res.json();
-    }),
-    fetch(asset("data/360.json")).then(function (res) {
-      if (!res.ok) throw new Error("360.json " + res.status);
-      return res.json();
-    })
+    getJson("copy.json"),
+    getJson("portfolio.json"),
+    getJson("360.json")
   ]).then(function (data) {
     var copy = data[0];
     var portfolio = data[1];
