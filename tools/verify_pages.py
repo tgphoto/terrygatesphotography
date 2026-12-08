@@ -351,7 +351,7 @@ def slot_checks(browser):
     slow = "Object.defineProperty(navigator, 'connection', {value: {saveData: %s, effectiveType: '%s'}});"
     cases = []
     plays = [("home-studio", "media/slots/home-studio.mp4", w) for w in (390, 1440)]
-    plays += [(s["id"], None, 390) for s in SLOTS if s["video"] and s["id"] != "home-studio"]
+    plays += [(s["id"], None, w) for s in SLOTS if s["video"] and s["id"] != "home-studio" for w in (390, 1440)]
     for slot_id, src, w in plays:
         a, b, c, con, pe = slot_case(browser, w, slot_id, src)
         ok = (a["video"] and b["video"] and b["video"]["t"] > a["video"]["t"] and not b["video"]["paused"] and b["live"]
