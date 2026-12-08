@@ -61,3 +61,7 @@
 | older/older-11.jpg | winged figure, gold collar |
 | older/older-12.jpg | silhouette in lines of light |
 | older/older-13.jpg | gold headdress portrait |
+| older/lace-bw.jpg | lace in black and white (from lace-bw.png, 1376x2048); credit "AI work" |
+| older/n11-ste-tg2-044.jpg | portrait by a tall window (from N11-STE-Tg2-044.png, 1024x1280); credit "AI collaboration with Steven Lyon, 2023" |
+
+boots-bw.png was delivered with these two but is the same image as older-09 (older-09 is its square crop), so it is not added.

@@ -120,6 +120,17 @@ for num, title in OLDER:
     MEDIA[f"older-{num}"] = (f"media/older/older-{num}.jpg", AI, f"Older AI art, 2022–2023 — {title}",
                              f"Older AI art, 2022 to 2023: {title.lower()}", None)
 
+# Later AI pieces shown after the older art, each with its credit line. AI Work page only.
+# boots-bw was delivered too but is the same image as older-09, so it is not shown twice.
+ARCHIVE_EXTRA = [
+    ("lace-bw", "AI work", "Lace in black and white",
+     "AI image, black and white: woman in black lace lingerie, hands on her hips, under clouds"),
+    ("n11-ste-tg2-044", "AI collaboration with Steven Lyon, 2023", "Portrait by a tall window",
+     "AI image, black and white: topless woman with slicked-back hair standing by a tall window"),
+]
+for key, credit, title, alt in ARCHIVE_EXTRA:
+    MEDIA[key] = (f"media/older/{key}.jpg", AI, f"{credit} — {title}", alt, None)
+
 E = html.escape
 
 
@@ -520,7 +531,8 @@ def ai_work():
     featured = ("plate-01", "plate-09")
     feature = "".join(plate(k, "(min-width: 768px) 34vw, 84vw") for k in featured)
     rest = "".join(plate(k) for _, k, *_ in PLATES if k not in featured)
-    older = "".join(fig(f"older-{n}", "older-fig", sizes="(min-width: 768px) 24vw, 44vw") for n, _ in OLDER)
+    older_keys = [f"older-{n}" for n, _ in OLDER] + [k for k, *_ in ARCHIVE_EXTRA]
+    older = "".join(fig(k, "older-fig", sizes="(min-width: 768px) 24vw, 44vw") for k in older_keys)
     main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
   <p class="vertical display" aria-hidden="true">Generative imagery &amp; film.</p>
   <span class="script">since 2020</span>
