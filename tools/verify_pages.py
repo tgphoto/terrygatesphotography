@@ -25,6 +25,7 @@ OLDER_ART = re.compile(r"/(plate-\d\d|older-\d\d)(?:-\d+)?\.jpg")
 ROOT = Path(__file__).resolve().parent.parent
 _slots_text = (ROOT / "assets" / "slots.js").read_text(encoding="utf-8")
 SLOTS = json.loads(_slots_text[_slots_text.index("["):_slots_text.rindex("]") + 1])
+PAGE_PATH = {"home": "/", "photography": "/photography/", "ai-work": "/ai-work/"}
 SLOT_IMAGES = {"studio-04", "studio-11", "lifestyle-23", "ai-05", "studio-08", "lifestyle-21"}
 # The old site's photos/ai-08.jpg is a different picture (a beauty close-up) kept with the old folders.
 OLD_SITE_FILES = {"photos/ai-08.jpg"}
@@ -116,7 +117,7 @@ def static_checks():
     if len(SLOTS) != 6 or len(set(ids)) != 6 or {s["image"] for s in SLOTS} != SLOT_IMAGES:
         probs.append(f"slot config: {len(SLOTS)} slots, images {sorted(s['image'] for s in SLOTS)}")
     for s in SLOTS:
-        if s["image"].startswith("ai-") != (s["page"] == "/ai-work/"):
+        if s["image"].startswith("ai-") != (s["page"] == "ai-work"):
             probs.append(f"slot {s['id']}: {s['image']} on {s['page']} breaks the PHOTO/AI split")
     built = [ROOT / p for p in ("index.html", "photography/index.html", "ai-work/index.html", "about/index.html")]
     for f in built + sorted((ROOT / "assets").glob("*")) + [ROOT / "media" / "MANIFEST.md", ROOT / "tools" / "build_pages.py"]:
@@ -158,7 +159,7 @@ def slot_case(browser, w, slot_id, src, mode="motion", init=""):
     page.on("request", lambda r: src in r.url and requested.append(r.url))
     page.on("console", lambda m: m.type == "error" and console.append(m.text))
     page.on("pageerror", lambda e: pageerrors.append(str(e)))
-    path = next(s["page"] for s in SLOTS if s["id"] == slot_id)
+    path = PAGE_PATH[next(s["page"] for s in SLOTS if s["id"] == slot_id)]
     page.goto(BASE + path + ("?static" if mode == "static" else ""), wait_until="load")
     page.wait_for_timeout(600)
     sel = f'[data-slot="{slot_id}"]'
@@ -173,6 +174,32 @@ def slot_case(browser, w, slot_id, src, mode="motion", init=""):
     ctx.close()
     b["requested"] = bool(requested)
     return a, b, c, console, pageerrors
+
+
+def link_checks(browser):
+    """Every internal link on every page must resolve under BASE and load (200)."""
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    probs, checked = [], set()
+    for path in PAGES:
+        page.goto(BASE + path, wait_until="domcontentloaded")
+        hrefs = page.eval_on_selector_all("a[href]", "as => as.map(a => a.href)")
+        for href in hrefs:
+            url = href.split("#")[0]
+            if not url.startswith("http://127.0.0.1") or url in checked:
+                continue
+            checked.add(url)
+            if not url.startswith(BASE + "/"):
+                probs.append(f"{path}: link escapes the site: {href}")
+                continue
+            status = ctx.request.get(url).status
+            if status != 200:
+                probs.append(f"{path}: {href} -> {status}")
+    ctx.close()
+    print(f"{'PASS' if not probs else 'FAIL'} internal links: {len(checked)} unique URLs from {len(PAGES)} pages all load under {BASE}/")
+    for pr in probs[:8]:
+        print("    -", pr)
+    return bool(probs)
 
 
 def slot_checks(browser):
@@ -256,7 +283,7 @@ def run():
                     only = {"/photography/": "PHOTO", "/ai-work/": "AI"}.get(path)
                     if only and any(t != only for t in data["tags"]):
                         probs.append(f"non-{only} tag on {path}")
-                    want = sorted(s["id"] for s in SLOTS if s["page"] == path)
+                    want = sorted(s["id"] for s in SLOTS if PAGE_PATH[s["page"]] == path)
                     if sorted(x["id"] for x in data["slots"]) != want:
                         probs.append(f"slots {[x['id'] for x in data['slots']]} != config {want}")
                     for x in data["slots"]:
@@ -282,6 +309,7 @@ def run():
                     report.append({"path": path, "w": w, "mode": mode, "problems": probs})
                     ctx.close()
         failures += slot_checks(browser)
+        failures += link_checks(browser)
         # Home first-load transfer at 390 (no scrolling, lazy media excluded by not scrolling).
         ctx = browser.new_context(viewport={"width": 390, "height": 844})
         page = ctx.new_page()
