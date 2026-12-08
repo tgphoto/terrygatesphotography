@@ -29,6 +29,8 @@ PAGE_PATH = {"home": "/", "photography": "/photography/", "ai-work": "/ai-work/"
 SLOT_IMAGES = {"studio-04", "studio-11", "lifestyle-23", "ai-05", "studio-08", "lifestyle-21"}
 # The old site's photos/ai-08.jpg is a different picture (a beauty close-up) kept with the old folders.
 OLD_SITE_FILES = {"photos/ai-08.jpg"}
+CONTACT_EMAIL = "terrygatesphoto@gmail.com"
+CONTACT_LINK = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
 
 PROBE = r"""
 () => {
@@ -112,6 +114,24 @@ def root_relative_problems(files):
     return probs
 
 
+def contact_problems(built):
+    """The email shows once, as a mailto link in the About contact section; no placeholder bracket anywhere."""
+    probs = []
+    texts = {f: f.read_text(encoding="utf-8") for f in built}
+    for f, text in texts.items():
+        if "[contact email]" in text:
+            probs.append(f"[contact email] placeholder left in {f.relative_to(ROOT)}")
+    links = sum(t.count(CONTACT_LINK) for t in texts.values())
+    stray = sum(t.replace(CONTACT_LINK, "").count(CONTACT_EMAIL) for t in texts.values())
+    if links != 1 or stray:
+        probs.append(f"contact email shown {links} time(s) as the link, {stray} time(s) elsewhere; want exactly 1 link")
+    about = texts[ROOT / "about" / "index.html"]
+    m = re.search(r'id="contact".*?</ul>', about, re.S)
+    if not m or CONTACT_LINK not in m.group(0):
+        probs.append("contact email is not a mailto link in the About #contact section")
+    return probs
+
+
 def static_checks():
     """Config shape, no trace of ai-08 (the bathhouse still), no root-relative URLs."""
     probs = []
@@ -140,10 +160,12 @@ def static_checks():
         if f.name == "index.html" and f.parent.name != "ai-work" and AI_WORK_ONLY.search(f.read_text(encoding="utf-8")):
             probs.append(f"older art or plate 06/07 outside AI Work: {f.relative_to(ROOT)}")
     probs += root_relative_problems(built + sorted((ROOT / "assets").glob("*")))
+    probs += contact_problems(built)
     older = sorted(set(OLDER_ART.findall((ROOT / "ai-work" / "index.html").read_text(encoding="utf-8"))))
     videos = [s["id"] for s in SLOTS if s["video"]]
     print(f"{'PASS' if not probs else 'FAIL'} static: 6 slots in config, videos only from media/slots/ ({', '.join(videos)}), no loop-04 slot, no ai-08/bathhouse/studio-07 in pages, assets or media; "
-          "older art and plates 06/07 on AI Work only; no root-relative URLs")
+          "older art and plates 06/07 on AI Work only; no root-relative URLs; "
+          "contact email once, as a mailto in About #contact, no [contact email] left")
     print(f"     Distorted Beauty / older AI art on /ai-work/ ({len(older)}): {' '.join(older)}")
     for pr in probs[:12]:
         print("    -", pr)
@@ -204,8 +226,12 @@ def link_checks(browser):
             status = ctx.request.get(url).status
             if status != 200:
                 probs.append(f"{path}: {href} -> {status}")
+    page.goto(BASE + "/about/", wait_until="domcontentloaded")
+    mailto = page.eval_on_selector_all(".contact-card:has(#contact) a[href^='mailto:']", "as => as.map(a => [a.href, a.textContent])")
+    if mailto != [[f"mailto:{CONTACT_EMAIL}", CONTACT_EMAIL]]:
+        probs.append(f"About #contact mailto links rendered as {mailto}")
     ctx.close()
-    print(f"{'PASS' if not probs else 'FAIL'} internal links: {len(checked)} unique URLs from {len(PAGES)} pages all load under {BASE}/")
+    print(f"{'PASS' if not probs else 'FAIL'} internal links: {len(checked)} unique URLs from {len(PAGES)} pages all load under {BASE}/; About #contact renders one mailto link")
     for pr in probs[:8]:
         print("    -", pr)
     return bool(probs)
