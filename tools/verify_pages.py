@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Load every Redesign A page at 390, 820 and 1440 and check the done list.
 
-Usage: python3 tools/verify_pages.py http://127.0.0.1:8765 OUT_DIR
+Usage: python3 tools/verify_pages.py BASE_URL OUT_DIR
+Run it twice: with the repo served at the domain root (http://127.0.0.1:8765) and under a
+sub-path (serve the parent folder, BASE_URL http://127.0.0.1:8765/site), like the githack preview.
 Prints one line per page/width/mode and exits 1 if any check fails.
 """
 import json
@@ -86,8 +88,29 @@ def scroll_through(page):
     page.wait_for_timeout(1500)
 
 
+ROOT_RELATIVE = {
+    ".html": re.compile(r'\b(?:src|href|poster)="/(?!/)|\bsrcset="[^"]*(?:^|[",]\s*)/(?!/)'),
+    ".css": re.compile(r'url\(\s*["\']?/(?!/)'),
+    ".js": re.compile(r'["\']/(?!/)[\w.-]'),
+}
+
+
+def root_relative_problems(files):
+    """Root-relative URLs 404 when the site is served from a sub-path, so none may ship."""
+    probs = []
+    for f in files:
+        pattern = ROOT_RELATIVE.get(f.suffix)
+        if not pattern:
+            continue
+        for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            m = pattern.search(line)
+            if m:
+                probs.append(f"root-relative URL in {f.relative_to(ROOT)}:{n}: {line[max(0, m.start() - 20):m.end() + 40].strip()}")
+    return probs
+
+
 def static_checks():
-    """Config shape, and no trace of ai-08 (the bathhouse still) in the redesign."""
+    """Config shape, no trace of ai-08 (the bathhouse still), no root-relative URLs."""
     probs = []
     ids = [s["id"] for s in SLOTS]
     if len(SLOTS) != 6 or len(set(ids)) != 6 or {s["image"] for s in SLOTS} != SLOT_IMAGES:
@@ -108,12 +131,15 @@ def static_checks():
     for f in built:
         if f.name == "index.html" and f.parent.name != "ai-work" and AI_WORK_ONLY.search(f.read_text(encoding="utf-8")):
             probs.append(f"older art or plate 06/07 outside AI Work: {f.relative_to(ROOT)}")
+    probs += root_relative_problems(built + sorted((ROOT / "assets").glob("*")))
     older = sorted(set(OLDER_ART.findall((ROOT / "ai-work" / "index.html").read_text(encoding="utf-8"))))
     print(f"{'PASS' if not probs else 'FAIL'} static: 6 slots in config, no ai-08/bathhouse/studio-07 in pages, assets or media; "
-          "older art and plates 06/07 on AI Work only")
+          "older art and plates 06/07 on AI Work only; no root-relative URLs")
     print(f"     Distorted Beauty / older AI art on /ai-work/ ({len(older)}): {' '.join(older)}")
-    for pr in probs:
+    for pr in probs[:12]:
         print("    -", pr)
+    if len(probs) > 12:
+        print(f"    - … {len(probs) - 12} more")
     return bool(probs)
 
 
@@ -154,20 +180,20 @@ def slot_checks(browser):
     slow = "Object.defineProperty(navigator, 'connection', {value: {saveData: %s, effectiveType: '%s'}});"
     cases = []
     for w in (390, 1440):
-        a, b, c, con, pe = slot_case(browser, w, "home-studio", "/media/loops/loop-04.mp4")
+        a, b, c, con, pe = slot_case(browser, w, "home-studio", "media/loops/loop-04.mp4")
         ok = (a["video"] and b["video"] and b["video"]["t"] > a["video"]["t"] and not b["video"]["paused"]
               and c["video"] and c["video"]["paused"] and not con and not pe)
         cases.append((ok, f"slot plays in view, pauses away at {w}: t={a['video'] and round(a['video']['t'], 2)}->"
                           f"{b['video'] and round(b['video']['t'], 2)} paused_after_scroll={c['video'] and c['video']['paused']} errors={len(con) + len(pe)}"))
     for label, mode, init in (("reduced motion", "reduced", ""), ("?static", "static", ""),
                               ("saveData", "motion", slow % ("true", "4g")), ("3g", "motion", slow % ("false", "3g"))):
-        a, b, c, con, pe = slot_case(browser, 390, "home-studio", "/media/loops/loop-04.mp4", mode, init)
+        a, b, c, con, pe = slot_case(browser, 390, "home-studio", "media/loops/loop-04.mp4", mode, init)
         ok = not b["requested"] and b["video"] is None and b["still"] and not con and not pe
         cases.append((ok, f"slot keeps the still under {label}: requested={b['requested']} video={bool(b['video'])} still={b['still']} errors={len(con) + len(pe)}"))
-    a, b, c, con, pe = slot_case(browser, 390, "ai-pool", "/media/loops/loop-04.jpg?slot-test")
+    a, b, c, con, pe = slot_case(browser, 390, "ai-pool", "media/loops/loop-04.jpg?slot-test")
     ok = b["requested"] and b["video"] is None and not b["live"] and b["still"] and not con and not pe
     cases.append((ok, f"slot with a non-video file falls back to the still: requested={b['requested']} video={bool(b['video'])} still={b['still']} console={con} pageerrors={pe}"))
-    a, b, c, con, pe = slot_case(browser, 390, "photo-coral", "/media/slots/missing.mp4")
+    a, b, c, con, pe = slot_case(browser, 390, "photo-coral", "media/slots/missing.mp4")
     browser_404 = all(re.search(r"Failed to load resource.*404", m) for m in con)
     ok = b["requested"] and b["video"] is None and not b["live"] and b["still"] and browser_404 and not pe
     cases.append((ok, f"slot with a missing file falls back to the still: requested={b['requested']} video={bool(b['video'])} still={b['still']} "
@@ -267,12 +293,15 @@ def run():
             total["bytes"] += ev.get("encodedDataLength", 0)
             total["n"] += 1
         cdp.on("Network.loadingFinished", done)
+        bad = []
+        page.on("response", lambda r: r.status >= 400 and bad.append(r.url))
         page.goto(BASE + "/", wait_until="networkidle")
         page.wait_for_timeout(1500)
         kb = total["bytes"] / 1024
-        ok = kb < 1200
+        ok = kb < 1200 and not bad
         failures += not ok
-        print(f"{'PASS' if ok else 'FAIL'} home first-load transfer at 390: {kb:.0f} KB in {total['n']} requests (budget 1200 KB)")
+        print(f"{'PASS' if ok else 'FAIL'} home first-load transfer at 390: {kb:.0f} KB in {total['n']} requests, "
+              f"{len(bad)} failed (budget 1200 KB, 0 failed)")
         ctx.close()
         browser.close()
     (OUT / "report.json").write_text(json.dumps(report, indent=1))
