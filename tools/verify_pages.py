@@ -36,7 +36,7 @@ PAGE_PATH = {"home": "/", "photography": "/photography/", "ai-work": "/ai-work/"
 # Gates's eight 360 favourites, in his order (PA, Dec 8, 10:56 AM). L'Oréal Matrix is dropped entirely.
 TOURS = ["freetown", "vsing", "vf", "smt", "j360", "mf1", "anubis", "10b"]
 TOUR_URL = "https://terrygates360.com/{}/"
-SLOT_IMAGES = {"studio-04", "studio-11", "lifestyle-23", "ai-05", "studio-08", "lifestyle-21"} | {f"360-{t}" for t in TOURS}
+SLOT_IMAGES = {"studio-04", "studio-11", "lifestyle-23", "older-10", "studio-08", "lifestyle-21"} | {f"360-{t}" for t in TOURS}
 MATRIX = re.compile(r"matrix|arcaderu", re.I)
 # The old site's photos/ai-08.jpg is a different picture (a beauty close-up) kept with the old folders.
 OLD_SITE_FILES = {"photos/ai-08.jpg"}
@@ -232,7 +232,7 @@ def static_checks():
     if len(SLOTS) != 14 or len(set(ids)) != 14 or {s["image"] for s in SLOTS} != SLOT_IMAGES:
         probs.append(f"slot config: {len(SLOTS)} slots, images {sorted(s['image'] for s in SLOTS)}")
     for s in SLOTS:
-        if s["image"].startswith("ai-") != (s["page"] == "ai-work"):
+        if s["image"].startswith(("ai-", "older-", "plate-")) != (s["page"] == "ai-work"):
             probs.append(f"slot {s['id']}: {s['image']} on {s['page']} breaks the PHOTO/AI split")
         v = s["video"]
         if v and not (v.startswith("media/slots/") and v.endswith(".mp4") and (ROOT / v).is_file()):
@@ -433,6 +433,19 @@ def slot_checks(browser):
         a, b, c, con, pe = slot_case(browser, 390, "home-studio", "media/slots/home-studio.mp4", mode, init)
         ok = not b["requested"] and b["video"] is None and b["still"] and not con and not pe
         cases.append((ok, f"slot keeps the still under {label}: requested={b['requested']} video={bool(b['video'])} still={b['still']} errors={len(con) + len(pe)}"))
+    for w in (390, 1440):
+        ctx = browser.new_context(viewport={"width": w, "height": 900 if w > 600 else 844})
+        page = ctx.new_page()
+        page.goto(BASE + "/ai-work/", wait_until="load")
+        page.eval_on_selector('[data-slot="ai-pool"]', "f => f.scrollIntoView({block: 'center'})")
+        page.wait_for_timeout(2000)
+        st = page.eval_on_selector('[data-slot="ai-pool"]', """f => { const i = f.querySelector('.slot-frame img');
+          return {src: i.currentSrc, still: i.complete && i.naturalWidth > 0, video: !!f.querySelector('video'),
+                  tag: f.querySelector('.cap-tag').textContent, title: f.querySelector('.cap-title').textContent}; }""")
+        ctx.close()
+        ok = "/older-10" in st["src"] and st["still"] and not st["video"] and st["tag"] == "AI" and "Red hair" in st["title"]
+        cases.append((ok, f"ai-pool shows the older-10 still with no video at {w}: src={st['src'].split('/')[-1]} still={st['still']} "
+                          f"video={st['video']} caption={st['tag']} {st['title']!r}"))
     a, b, c, con, pe = slot_case(browser, 390, "ai-pool", "media/loops/loop-04.jpg?slot-test")
     ok = b["requested"] and b["video"] is None and not b["live"] and b["still"] and not con and not pe
     cases.append((ok, f"slot with a non-video file falls back to the still: requested={b['requested']} video={bool(b['video'])} still={b['still']} console={con} pageerrors={pe}"))
