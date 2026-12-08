@@ -89,6 +89,8 @@
   var conn = navigator.connection;
   var slowNet = !!conn && (conn.saveData || /^(slow-2g|2g|3g)$/.test(conn.effectiveType || ''));
   var overrides = window.__slotOverrides || {};
+  // Slot paths are relative to the site root; data-root is the page's way back to it ("./" or "../").
+  var siteRoot = new URL(document.body.dataset.root, location.href);
   (window.TG_SLOTS || []).forEach(function (slot) {
     var fig = document.querySelector('[data-slot="' + slot.id + '"]');
     var src = slot.id in overrides ? overrides[slot.id] : slot.video;
@@ -134,7 +136,7 @@
           fig.querySelector('.cap').appendChild(btn);
           wireToggle(btn, video);
         });
-        video.src = src;
+        video.src = new URL(src, siteRoot).href;
         img.parentNode.appendChild(video);
         if (view.isActive) video.play().catch(function () {});
       }

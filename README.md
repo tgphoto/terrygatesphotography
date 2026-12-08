@@ -38,14 +38,14 @@ Six photos on the redesigned pages can turn into a short muted video while they 
 
 | Slot id | Page | Image |
 |---|---|---|
-| `home-studio` | Home (`/`) | `studio-04` |
-| `home-lifestyle` | Home (`/`) | `lifestyle-23` |
-| `photo-coral` | Photography | `studio-11` |
-| `photo-portrait` | Photography | `studio-08` |
-| `photo-gown` | Photography | `lifestyle-21` |
-| `ai-pool` | AI Work | `ai-05` |
+| `home-studio` | `home` (Home) | `studio-04` |
+| `home-lifestyle` | `home` (Home) | `lifestyle-23` |
+| `photo-coral` | `photography` | `studio-11` |
+| `photo-portrait` | `photography` | `studio-08` |
+| `photo-gown` | `photography` | `lifestyle-21` |
+| `ai-pool` | `ai-work` | `ai-05` |
 
-To add a video, save an MP4 (for example in `media/slots/`) and put its path in that slot's `"video"` field, such as `"video": "/media/slots/studio-04.mp4"`. No other change is needed. Keep the video's content true to the slot's caption tag: a PHOTO slot needs camera footage, and only the AI slot can take an AI video.
+To add a video, save an MP4 (for example in `media/slots/`) and put its path in that slot's `"video"` field, such as `"video": "media/slots/studio-04.mp4"`. No other change is needed. Write the path relative to the site root, with no leading slash: the page resolves it against the site root, so the same value works on every page, at the domain root and on a preview served from a sub-path. A leading slash would point at the domain root and break the preview. Keep the video's content true to the slot's caption tag: a PHOTO slot needs camera footage, and only the AI slot can take an AI video.
 
 The still is always the poster and the fallback. The page keeps the still when:
 
@@ -56,4 +56,4 @@ The still is always the poster and the fallback. The page keeps the still when:
 
 A slot's video element is created only when the slot comes within about one screen of the viewport. It plays while the slot is on screen and pauses when it leaves. The caption gets a Pause button while it plays.
 
-If you change which photo a slot uses, rebuild the pages with `python3 tools/build_pages.py`. The build stops if a slot's image is not on its page. Tests can override slot videos without editing the file by setting `window.__slotOverrides = {"slot-id": "/path.mp4"}` before the page loads. `tools/verify_pages.py` does this.
+If you change which photo a slot uses, rebuild the pages with `python3 tools/build_pages.py`. The build stops if a slot's image is not on its page. Tests can override slot videos without editing the file by setting `window.__slotOverrides = {"slot-id": "media/path.mp4"}` before the page loads. `tools/verify_pages.py` does this.

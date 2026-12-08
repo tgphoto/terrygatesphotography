@@ -141,9 +141,9 @@ def web_variants(rel):
             WEB.mkdir(parents=True, exist_ok=True)
             im.convert("RGB").resize((w, round(oh * w / ow)), Image.LANCZOS).save(
                 dest, "JPEG", quality=78, progressive=True, optimize=True)
-        result.append(("/" + str(dest.relative_to(ROOT)), w))
+        result.append(("~/" + str(dest.relative_to(ROOT)), w))
     if keep_original:
-        result.append(("/" + rel, ow))
+        result.append(("~/" + rel, ow))
     return result, ow, oh
 
 
@@ -164,8 +164,8 @@ def fig(key, cls="", style="", sizes="(min-width: 768px) 30vw, 90vw", eager=Fals
         loop = ('<span class="cap-loop"><i class="loop-dot" aria-hidden="true"></i>Loop</span>'
                 '<button class="loop-toggle" type="button" aria-pressed="false">Pause</button>')
         return (f'<figure class="fig fig--loop {cls}"{attrs}{data}>'
-                f'<div class="loop-frame"><video class="loop" muted loop playsinline preload="none" poster="/{poster}" '
-                f'width="{pw}" height="{ph}" aria-label="{E(alt)}"><source src="/{rel}" type="video/mp4"></video></div>'
+                f'<div class="loop-frame"><video class="loop" muted loop playsinline preload="none" poster="~/{poster}" '
+                f'width="{pw}" height="{ph}" aria-label="{E(alt)}"><source src="~/{rel}" type="video/mp4"></video></div>'
                 f'{caption(key, loop)}</figure>')
     variants, w, h = web_variants(rel)
     src = next((u for u, vw in variants if vw == 960), variants[-1][0])
@@ -179,11 +179,11 @@ def fig(key, cls="", style="", sizes="(min-width: 768px) 30vw, 90vw", eager=Fals
 # ---------- shared chrome ----------
 
 NAV = [
-    ("Photography", "/photography/", "photography"),
-    ("AI Work", "/ai-work/", "ai-work"),
-    ("Distorted Beauty", "/ai-work/#distorted-beauty", None),
-    ("About", "/about/", "about"),
-    ("Contact", "/about/#contact", None),
+    ("Photography", "~/photography/", "photography"),
+    ("AI Work", "~/ai-work/", "ai-work"),
+    ("Distorted Beauty", "~/ai-work/#distorted-beauty", None),
+    ("About", "~/about/", "about"),
+    ("Contact", "~/about/#contact", None),
 ]
 FONTS = ("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Libre+Franklin&"
          "family=Monsieur+La+Doulaise&family=Open+Sans:wght@300;400&display=swap")
@@ -200,14 +200,14 @@ def head(title, path):
 <title>{E(title)}</title>
 <meta name="description" content="{E(DESCRIPTION)}">
 <link rel="canonical" href="https://terrygatesphotography.com{path}">
-<link rel="icon" href="/favicon.svg">
+<link rel="icon" href="~/favicon.svg">
 <script>(function(){{var q=new URLSearchParams(location.search),r=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!q.has('static')&&!r){{var d=document.documentElement;d.classList.add('motion');setTimeout(function(){{if(!d.classList.contains('motion-ready'))d.classList.remove('motion')}},2500)}}}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{FONTS}">
-<link rel="stylesheet" href="/assets/paper.css">
+<link rel="stylesheet" href="~/assets/paper.css">
 </head>
-<body>
+<body data-root="~/">
 <a class="skip" href="#main">Skip to content</a>"""
 
 
@@ -217,7 +217,7 @@ def header(current):
         cur = ' aria-current="page"' if page and page == current else ""
         links.append(f'<li><a href="{href}"{cur}>{label}</a></li>')
     return f"""<header class="site-header">
-  <a class="wordmark" href="/">terry gates</a>
+  <a class="wordmark" href="~/">terry gates</a>
   <nav class="nav" aria-label="Main"><ul>{''.join(links)}</ul></nav>
 </header>"""
 
@@ -235,7 +235,7 @@ def footer(current):
     return f"""<footer class="site-footer">
   <div class="wrap foot-grid">
     <div>
-      <a class="wordmark wordmark--small" href="/">terry gates</a>
+      <a class="wordmark wordmark--small" href="~/">terry gates</a>
       <ul class="foot-thumbs">{thumbs}</ul>
     </div>
     <div class="foot-text">
@@ -246,10 +246,10 @@ def footer(current):
   </div>
   <div class="wrap foot-rule"><p class="micro">© Terry Gates</p><a class="micro" href="#top">Back to top</a></div>
 </footer>
-<script src="/vendor/gsap.min.js" defer></script>
-<script src="/vendor/ScrollTrigger.min.js" defer></script>
-<script src="/assets/slots.js" defer></script>
-<script src="/assets/paper.js" defer></script>
+<script src="~/vendor/gsap.min.js" defer></script>
+<script src="~/vendor/ScrollTrigger.min.js" defer></script>
+<script src="~/assets/slots.js" defer></script>
+<script src="~/assets/paper.js" defer></script>
 </body>
 </html>
 """
@@ -281,13 +281,13 @@ SLOTS = load_slots()
 FIGURE = re.compile(r'<figure class="fig[^"]*"[^>]*>.*?</figure>', re.S)
 
 
-def mark_slots(path, main):
+def mark_slots(current, main):
     """Mark the first figure in <main> showing each slot's image, and wrap its img for the video overlay."""
-    for slot in (s for s in SLOTS if s["page"] == path):
+    for slot in (s for s in SLOTS if s["page"] == current):
         pattern = re.compile(rf'<img src="[^"]*/{re.escape(slot["image"])}(-\d+)?\.jpg"')
         match = next((m for m in FIGURE.finditer(main) if pattern.search(m.group(0))), None)
         if match is None:
-            raise SystemExit(f'slot {slot["id"]}: no figure with {slot["image"]} on {path}')
+            raise SystemExit(f'slot {slot["id"]}: no figure with {slot["image"]} on {current}')
         fig_html = match.group(0)
         fig_html = fig_html.replace("<figure ", f'<figure data-slot="{slot["id"]}" ', 1)
         fig_html = re.sub(r"(<img [^>]*>)", r'<div class="slot-frame">\1</div>', fig_html, count=1)
@@ -295,9 +295,15 @@ def mark_slots(path, main):
     return main
 
 
+def relative_urls(path, text):
+    """Turn the site-root marker ~/ into a page-relative prefix, so the site works at any sub-path."""
+    root = "" if path == "/" else "../"
+    return text.replace('"~/"', f'"{root or "./"}"').replace("~/", root)
+
+
 def page(path, title, current, main):
-    main = mark_slots(path, main)
-    return f"{head(title, path)}\n<div id=\"top\"></div>\n{header(current)}\n<main id=\"main\">\n{main}\n</main>\n{footer(current)}"
+    main = mark_slots(current, main)
+    return relative_urls(path, f"{head(title, path)}\n<div id=\"top\"></div>\n{header(current)}\n<main id=\"main\">\n{main}\n</main>\n{footer(current)}")
 
 
 # ---------- pages ----------
@@ -336,7 +342,7 @@ def home():
     <p class="micro">Terry Gates — Las Vegas</p>
     <p>An art director who directs both. Terry Gates founded Terry Gates Studios in 2010, shot the world's first 360-degree fashion advertising campaign in 2013, and has made campaigns for Vogue, L'Oréal, Saks Fifth Avenue and Bloomingdale's.</p>
     <p>Generative AI since 2020, including an AI-generated beauty story for the September 2022 issue of Vogue Singapore. One person holds the brief from the first frame to the last, camera or model, so the taste never changes hands.</p>
-    <p class="links"><a class="link" href="/photography/">View photography</a><a class="link" href="/ai-work/">View AI work</a></p>
+    <p class="links"><a class="link" href="~/photography/">View photography</a><a class="link" href="~/ai-work/">View AI work</a></p>
   </div>
 </section>
 
@@ -349,9 +355,9 @@ def home():
     {fig("event-01", "card", sizes="(min-width: 768px) 360px, 84vw")}
   </div>
   <ul class="card-links">
-    <li><a href="/photography/#studio"><span class="serif"><em>Studio</em> work</span><span aria-hidden="true">→</span></a></li>
-    <li><a href="/photography/#lifestyle"><span class="serif"><em>Lifestyle</em> work</span><span aria-hidden="true">→</span></a></li>
-    <li><a href="/photography/#event"><span class="serif"><em>Event</em> work</span><span aria-hidden="true">→</span></a></li>
+    <li><a href="~/photography/#studio"><span class="serif"><em>Studio</em> work</span><span aria-hidden="true">→</span></a></li>
+    <li><a href="~/photography/#lifestyle"><span class="serif"><em>Lifestyle</em> work</span><span aria-hidden="true">→</span></a></li>
+    <li><a href="~/photography/#event"><span class="serif"><em>Event</em> work</span><span aria-hidden="true">→</span></a></li>
   </ul>
 </section>
 
@@ -363,7 +369,7 @@ def home():
     {fig("loop-03", "", "--c:7/12;--y:140px;--pc:1/-1")}
     {fig("loop-05", "", "--c:3/8;--y:-40px;--pc:2/-1")}
   </div>
-  <p class="more"><a class="link" href="/ai-work/">All AI work</a></p>
+  <p class="more"><a class="link" href="~/ai-work/">All AI work</a></p>
 </section>
 
 <section class="band wrap" aria-labelledby="db-title">
@@ -372,7 +378,7 @@ def home():
   <div class="plates-teaser">
     {''.join(plate(k) for k in ("plate-01", "plate-09", "plate-13"))}
   </div>
-  <p class="more"><a class="link" href="/ai-work/#distorted-beauty">See the series</a></p>
+  <p class="more"><a class="link" href="~/ai-work/#distorted-beauty">See the series</a></p>
 </section>"""
     return page("/", "Terry Gates — AI Creative Director, Art Director, Fashion and Beauty", "home", main)
 
@@ -436,7 +442,7 @@ def photography():
   <h1 class="display" id="page-title">{lines("Photography.", "Studio, lifestyle", "and event.")}</h1>
   <div class="intro-row">
     <div class="body-measure"><p>Fashion, beauty and lifestyle photography by Terry Gates, lit and art directed on set. Every piece on this page was made with a camera and is tagged PHOTO. The AI work lives on its own page.</p></div>
-    <ul class="jump micro"><li><a href="#studio">Studio</a></li><li><a href="#lifestyle">Lifestyle</a></li><li><a href="#event">Event</a></li><li><a href="/ai-work/">AI Work →</a></li></ul>
+    <ul class="jump micro"><li><a href="#studio">Studio</a></li><li><a href="#lifestyle">Lifestyle</a></li><li><a href="#event">Event</a></li><li><a href="~/ai-work/">AI Work →</a></li></ul>
   </div>
 </section>
 
@@ -455,7 +461,7 @@ def photography():
   <div class="event-row">
     {fig("event-01", "event-fig", sizes="(min-width: 768px) 40vw, 84vw", speed="-0.2")}
     <div class="body-measure"><p>Performers and guests, photographed live.</p>
-    <p class="links"><a class="link" href="/ai-work/">Next: AI Work</a></p></div>
+    <p class="links"><a class="link" href="~/ai-work/">Next: AI Work</a></p></div>
   </div>
 </section>"""
     return page("/photography/", "Photography — Terry Gates", "photography", main)
@@ -521,7 +527,7 @@ def ai_work():
   <h1 class="display" id="page-title">{lines("AI Work.", "Art directed", "like a campaign.")}</h1>
   <div class="intro-row">
     <div class="body-measure"><p>Generative AI since 2020, briefed and judged the way a campaign is: the casting, the styling, the light and the edit. Every piece on this page was made with AI and is tagged AI. The photography lives on its own page.</p></div>
-    <ul class="jump micro"><li><a href="#stills">Stills</a></li><li><a href="#motion">Motion</a></li><li><a href="#credits">Credits</a></li><li><a href="#distorted-beauty">Distorted Beauty</a></li><li><a href="/photography/">Photography →</a></li></ul>
+    <ul class="jump micro"><li><a href="#stills">Stills</a></li><li><a href="#motion">Motion</a></li><li><a href="#credits">Credits</a></li><li><a href="#distorted-beauty">Distorted Beauty</a></li><li><a href="~/photography/">Photography →</a></li></ul>
   </div>
 </section>
 
@@ -540,7 +546,7 @@ def ai_work():
     <div>
       <span class="script">selected credits</span>
       <h2 class="h2" id="credits">AI, 3D and 360 <em>credits.</em></h2>
-      <div class="body-measure"><p>From Terry Gates's résumé. Earlier photography credits are on the <a class="inline" href="/about/#timeline">About page</a>.</p></div>
+      <div class="body-measure"><p>From Terry Gates's résumé. Earlier photography credits are on the <a class="inline" href="~/about/#timeline">About page</a>.</p></div>
     </div>
     {credit_list(CREDITS_AI)}
   </div>
