@@ -21,14 +21,15 @@ PAGES = ["/", "/photography/", "/ai-work/", "/about/", "/360/"]
 WIDTHS = [390, 820, 1440]
 FORBIDDEN = re.compile(r"photos/(ai-|3d-|360)|studio-07|lifestyle-(02|14|15|16)|ai-0?8\b|ai-16")
 # Older AI art that Gates cleared (Dec 8, 8:45 AM) for the AI Work page only, nudes included.
-# Gates cut the new nudes to three (PA, Dec 8, 10:45 AM). Two are shown: boots-bw is the same image
-# as older-09, so it is not shown twice. older-07/09/11 stay pending Gates.
-NUDES_NEW = {"lace-bw", "n11-ste-tg2-044"}
-NUDES_EXISTING = {"older-07", "older-09", "older-11"}
-DUPLICATE_NOT_SHOWN = "boots-bw"
+# Gates cut the new nudes to three (PA, Dec 8, 10:45 AM). boots-bw, the full-resolution original of
+# older-09, replaces it in the grid (Gates, round 10), so older-09 is shown nowhere. older-07/11 stay
+# pending Gates. older-10 shows once, as the ai-pool slot's still, not in the grid.
+NUDES_NEW = {"lace-bw", "n11-ste-tg2-044", "boots-bw"}
+NUDES_EXISTING = {"older-07", "older-11"}
+DUPLICATE_NOT_SHOWN = "older-09"
 DROPPED_NUDES = re.compile(r"n(?:03|05|06|09|10|24|25)-ste-tg2", re.I)
 AI_WORK_ONLY = re.compile(r"plate-0[67]|/older-\d|lace-bw|n11-ste-tg2|boots-bw")
-OLDER_ART = re.compile(r"/(plate-\d\d|older-\d\d|lace-bw|n11-ste-tg2-044)(?:-\d+)?\.jpg")
+OLDER_ART = re.compile(r"/(plate-\d\d|older-\d\d|lace-bw|n11-ste-tg2-044|boots-bw)(?:-\d+)?\.jpg")
 ROOT = Path(__file__).resolve().parent.parent
 _slots_text = (ROOT / "assets" / "slots.js").read_text(encoding="utf-8")
 SLOTS = json.loads(_slots_text[_slots_text.index("["):_slots_text.rindex("]") + 1])
@@ -176,12 +177,19 @@ def nude_problems(built):
     shown = {k for k in NUDES_NEW | NUDES_EXISTING if re.search(rf'<img src="[^"]*/{k}(?:-\d+)?\.jpg"', ai_work)}
     if shown != NUDES_NEW | NUDES_EXISTING:
         probs.append(f"nude pieces on AI Work {sorted(shown)}, want {sorted(NUDES_NEW | NUDES_EXISTING)}")
+    older_10 = re.findall(r'<figure[^>]*>(?:<div class="slot-frame">)?<img src="[^"]*/older-10(?:-\d+)?\.jpg"', ai_work)
+    if len(older_10) != 1 or 'data-slot="ai-pool"' not in older_10[0]:
+        probs.append(f"older-10 shown {len(older_10)} time(s) on AI Work; want once, as the ai-pool slot")
+    grid = re.search(r'<div class="older-grid">.*?</div>\s*</div>', ai_work, re.S).group(0)
+    grid_keys = re.findall(r'<img src="[^"]*/([a-z0-9-]+?)(?:-\d{3,4})?\.jpg"', grid)
+    if "boots-bw" not in grid_keys or grid_keys.index("boots-bw") != 8:
+        probs.append(f"boots-bw not in older-09's grid spot (9th): {grid_keys}")
     new_count = sum(len(re.findall(rf'<img src="[^"]*/{k}(?:-\d+)?\.jpg"', ai_work)) for k in NUDES_NEW)
     if new_count != len(NUDES_NEW):
         probs.append(f"{new_count} new nude figures on AI Work, want {len(NUDES_NEW)}")
     for f, text in texts.items():
         if DUPLICATE_NOT_SHOWN in text:
-            probs.append(f"{DUPLICATE_NOT_SHOWN} (same image as older-09) in {f.relative_to(ROOT)}")
+            probs.append(f"{DUPLICATE_NOT_SHOWN} (replaced by boots-bw) in {f.relative_to(ROOT)}")
         if f.parent.name != "ai-work":
             for k in NUDES_NEW | NUDES_EXISTING:
                 if k in text:
@@ -271,7 +279,7 @@ def static_checks():
           "older art and plates 06/07 on AI Work only; no root-relative URLs; "
           "contact address absent from every text file, About #contact holds the only spot; "
           f"new nudes {sorted(NUDES_NEW)} and pending {sorted(NUDES_EXISTING)} on AI Work only, "
-          f"{DUPLICATE_NOT_SHOWN} (duplicate of older-09) and dropped N03/05/06/09/10/24/25 nowhere; "
+          f"boots-bw in older-09's grid spot, older-09 nowhere, older-10 only as ai-pool, dropped N03/05/06/09/10/24/25 nowhere; "
           f"/360/ has {len(TOURS)} tiles and slots in order with direct tour buttons, 360 nav after AI Work everywhere, no Matrix")
     print(f"     Distorted Beauty / older AI art on /ai-work/ ({len(older)}): {' '.join(older)}")
     for pr in probs[:12]:
