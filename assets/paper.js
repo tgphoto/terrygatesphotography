@@ -123,7 +123,9 @@
         video.setAttribute('playsinline', '');
         video.setAttribute('aria-hidden', 'true');
         video.preload = 'none';
-        video.poster = img.currentSrc || img.src;
+        // The still is lazy, so it may not have picked its srcset file yet; reuse that file once it has.
+        var setPoster = function () { video && (video.poster = img.currentSrc); };
+        if (img.complete && img.currentSrc) setPoster(); else img.addEventListener('load', setPoster, { once: true });
         video.addEventListener('error', fallback);
         video.addEventListener('playing', function () {
           if (fig.classList.contains('slot-live')) return;
