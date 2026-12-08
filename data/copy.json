@@ -1,17 +1,15 @@
 {
   "name": "Terry Gates",
-  "bio": "I’ve shaped visual narratives for Bloomingdales, L’Oreal, Sass and Bide, Saks Fifth Ave, Vogue, and NYX Cosmetics as a photographer and art director. My trailblazing 360-degree interactive photography and AI innovations have earned me a historic first: featuring photography, 3D, and AI in multiple international Vogue magazines",
+  "bio": "I’ve shaped visual narratives for Bloomingdale’s, L’Oréal, Sass & Bide, Saks Fifth Ave, Vogue, and NYX Cosmetics as a photographer and art director. My trailblazing 360-degree interactive photography and AI innovations have earned me a historic first: featuring photography, 3D, and AI in multiple international Vogue magazines.",
   "instagramLabel": "Instagram",
   "instagram": "https://www.instagram.com/terrygates/",
-  "webLabel": "Web",
-  "web": "https://www.terrygatesphotography.com/",
   "clientsTitle": "Clients",
   "featured": [
     "VOGUE",
     "GUCCI",
     "CHANEL",
     "DIOR",
-    "BLOOMINGDALES",
+    "BLOOMINGDALE’S",
     "WYNN",
     "L’ORÉAL",
     "SAKS FIFTH AVENUE"
@@ -55,6 +53,6 @@
     ]
   ],
   "contactHeading": "Thank you",
-  "contact": "For additional photography, 360, and 3D inquiries, please contact",
+  "contact": "For photography, 360, AI and art direction inquiries, please contact",
   "email": "terrygatesphoto@gmail.com"
 }
