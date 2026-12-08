@@ -527,7 +527,7 @@ def credit_list(rows):
 
 def ai_work():
     stills = [
-        ("ai-05", "--c:1/6;--pc:1/-1", "(min-width: 768px) 38vw, 84vw", "-0.2"),
+        ("older-10", "--c:1/6;--pc:1/-1", "(min-width: 768px) 38vw, 84vw", "-0.2"),
         ("ai-06", "--c:7/10;--y:140px;--pc:1/4", "(min-width: 768px) 23vw, 44vw", "0.3"),
         ("ai-14", "--c:10/13;--y:20px;--pc:4/-1", "(min-width: 768px) 23vw, 44vw", None),
         ("ai-13", "--c:2/10;--pc:1/-1", "(min-width: 768px) 62vw, 90vw", None),
