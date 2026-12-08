@@ -31,3 +31,29 @@ Example line for a lifestyle photograph:
 ```
 
 Use the real tour address in `url`. The home page shows the first five pieces and links to the 360 page. The 360 page lists every piece and opens each tour in a new tab. The page draws the View 360 label. Do not put that label in the JSON.
+
+## Scroll-video slots
+
+Six photos on the redesigned pages can turn into a short muted video while they are on screen. The list lives in `assets/slots.js`.
+
+| Slot id | Page | Image |
+|---|---|---|
+| `home-studio` | Home (`/`) | `studio-04` |
+| `home-lifestyle` | Home (`/`) | `lifestyle-23` |
+| `photo-coral` | Photography | `studio-11` |
+| `photo-portrait` | Photography | `studio-08` |
+| `photo-gown` | Photography | `lifestyle-21` |
+| `ai-pool` | AI Work | `ai-05` |
+
+To add a video, save an MP4 (for example in `media/slots/`) and put its path in that slot's `"video"` field, such as `"video": "/media/slots/studio-04.mp4"`. No other change is needed. Keep the video's content true to the slot's caption tag: a PHOTO slot needs camera footage, and only the AI slot can take an AI video.
+
+The still is always the poster and the fallback. The page keeps the still when:
+
+- the `video` field is empty (all six ship empty),
+- the visitor prefers reduced motion, or the page is opened with `?static`,
+- the connection is slow (Save-Data on, or 2G or 3G),
+- the video fails to load or is not a playable file.
+
+A slot's video element is created only when the slot comes within about one screen of the viewport. It plays while the slot is on screen and pauses when it leaves. The caption gets a Pause button while it plays.
+
+If you change which photo a slot uses, rebuild the pages with `python3 tools/build_pages.py`. The build stops if a slot's image is not on its page. Tests can override slot videos without editing the file by setting `window.__slotOverrides = {"slot-id": "/path.mp4"}` before the page loads. `tools/verify_pages.py` does this.
