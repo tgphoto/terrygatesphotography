@@ -6,6 +6,7 @@ Run it twice: with the repo served at the domain root (http://127.0.0.1:8765) an
 sub-path (serve the parent folder, BASE_URL http://127.0.0.1:8765/site), like the githack preview.
 Prints one line per page/width/mode and exits 1 if any check fails.
 """
+import base64
 import json
 import re
 import sys
@@ -20,8 +21,14 @@ PAGES = ["/", "/photography/", "/ai-work/", "/about/"]
 WIDTHS = [390, 820, 1440]
 FORBIDDEN = re.compile(r"photos/(ai-|3d-|360)|studio-07|lifestyle-(02|14|15|16)|ai-0?8\b|ai-16")
 # Older AI art that Gates cleared (Dec 8, 8:45 AM) for the AI Work page only, nudes included.
-AI_WORK_ONLY = re.compile(r"plate-0[67]|/older-\d")
-OLDER_ART = re.compile(r"/(plate-\d\d|older-\d\d)(?:-\d+)?\.jpg")
+# Gates cut the new nudes to three (PA, Dec 8, 10:45 AM). Two are shown: boots-bw is the same image
+# as older-09, so it is not shown twice. older-07/09/11 stay pending Gates.
+NUDES_NEW = {"lace-bw", "n11-ste-tg2-044"}
+NUDES_EXISTING = {"older-07", "older-09", "older-11"}
+DUPLICATE_NOT_SHOWN = "boots-bw"
+DROPPED_NUDES = re.compile(r"n(?:03|05|06|09|10|24|25)-ste-tg2", re.I)
+AI_WORK_ONLY = re.compile(r"plate-0[67]|/older-\d|lace-bw|n11-ste-tg2|boots-bw")
+OLDER_ART = re.compile(r"/(plate-\d\d|older-\d\d|lace-bw|n11-ste-tg2-044)(?:-\d+)?\.jpg")
 ROOT = Path(__file__).resolve().parent.parent
 _slots_text = (ROOT / "assets" / "slots.js").read_text(encoding="utf-8")
 SLOTS = json.loads(_slots_text[_slots_text.index("["):_slots_text.rindex("]") + 1])
@@ -29,8 +36,16 @@ PAGE_PATH = {"home": "/", "photography": "/photography/", "ai-work": "/ai-work/"
 SLOT_IMAGES = {"studio-04", "studio-11", "lifestyle-23", "ai-05", "studio-08", "lifestyle-21"}
 # The old site's photos/ai-08.jpg is a different picture (a beauty close-up) kept with the old folders.
 OLD_SITE_FILES = {"photos/ai-08.jpg"}
-CONTACT_EMAIL = "terrygatesphoto@gmail.com"
-CONTACT_LINK = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
+# Built from parts so this file never holds the whole address either.
+CONTACT_EMAIL = "terrygatesphoto" + chr(64) + "gmail.com"
+EMAIL_FALLBACK = "terrygatesphoto [at] gmail [dot] com"
+EMAIL_LEAK = re.compile("|".join([
+    re.escape(CONTACT_EMAIL), re.escape(CONTACT_EMAIL[::-1]),
+    re.escape(base64.b64encode(CONTACT_EMAIL.encode()).decode().rstrip("=")),
+    r"terrygatesphoto\s*(?:" + chr(64) + r"|&#0*64;|&#x0*40;|%40|&commat;)",
+    chr(64) + "gmail", "mailto:" + r"\s*terry",
+]), re.I)
+TEXT_SUFFIXES = {".html", ".htm", ".js", ".json", ".css", ".xml", ".txt", ".md", ".py", ".svg", ".webmanifest"}
 
 PROBE = r"""
 () => {
@@ -115,20 +130,59 @@ def root_relative_problems(files):
 
 
 def contact_problems(built):
-    """The email shows once, as a mailto link in the About contact section; no placeholder bracket anywhere."""
+    """The address never sits whole in any shipped text file; About #contact holds the only spot, with a no-JS fallback."""
     probs = []
+    for f in sorted(ROOT.rglob("*")):
+        if not f.is_file() or ".git" in f.parts or f.suffix.lower() not in TEXT_SUFFIXES and f.name != "CNAME":
+            continue
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        m = EMAIL_LEAK.search(text)
+        if m:
+            probs.append(f"contact address form {m.group(0)!r} in {f.relative_to(ROOT)}")
     texts = {f: f.read_text(encoding="utf-8") for f in built}
     for f, text in texts.items():
         if "[contact email]" in text:
             probs.append(f"[contact email] placeholder left in {f.relative_to(ROOT)}")
-    links = sum(t.count(CONTACT_LINK) for t in texts.values())
-    stray = sum(t.replace(CONTACT_LINK, "").count(CONTACT_EMAIL) for t in texts.values())
-    if links != 1 or stray:
-        probs.append(f"contact email shown {links} time(s) as the link, {stray} time(s) elsewhere; want exactly 1 link")
+        spots = text.count("data-email") + text.count(EMAIL_FALLBACK)
+        want = 2 if f.parent.name == "about" else 0
+        if spots != want:
+            probs.append(f"{f.relative_to(ROOT)} has {spots} contact-email markers, want {want}")
     about = texts[ROOT / "about" / "index.html"]
     m = re.search(r'id="contact".*?</ul>', about, re.S)
-    if not m or CONTACT_LINK not in m.group(0):
-        probs.append("contact email is not a mailto link in the About #contact section")
+    if not m or f"<li data-email>Email <noscript>{EMAIL_FALLBACK}</noscript></li>" not in m.group(0):
+        probs.append("About #contact lacks the data-email spot with its noscript fallback")
+    return probs
+
+
+def nude_problems(built):
+    """Only the cleared nude pieces, only on AI Work; the dropped ones and the duplicate appear nowhere."""
+    probs = []
+    for f in sorted(ROOT.rglob("*")):
+        if ".git" in f.parts or not f.is_file():
+            continue
+        if DROPPED_NUDES.search(f.name):
+            probs.append(f"dropped nude file {f.relative_to(ROOT)}")
+        elif f.suffix.lower() in TEXT_SUFFIXES and f.name != "verify_pages.py":
+            m = DROPPED_NUDES.search(f.read_text(encoding="utf-8", errors="ignore"))
+            if m:
+                probs.append(f"dropped nude {m.group(0)} referenced in {f.relative_to(ROOT)}")
+    texts = {f: f.read_text(encoding="utf-8") for f in built}
+    ai_work = texts[ROOT / "ai-work" / "index.html"]
+    shown = {k for k in NUDES_NEW | NUDES_EXISTING if re.search(rf'<img src="[^"]*/{k}(?:-\d+)?\.jpg"', ai_work)}
+    if shown != NUDES_NEW | NUDES_EXISTING:
+        probs.append(f"nude pieces on AI Work {sorted(shown)}, want {sorted(NUDES_NEW | NUDES_EXISTING)}")
+    new_count = sum(len(re.findall(rf'<img src="[^"]*/{k}(?:-\d+)?\.jpg"', ai_work)) for k in NUDES_NEW)
+    if new_count != len(NUDES_NEW):
+        probs.append(f"{new_count} new nude figures on AI Work, want {len(NUDES_NEW)}")
+    for f, text in texts.items():
+        if DUPLICATE_NOT_SHOWN in text:
+            probs.append(f"{DUPLICATE_NOT_SHOWN} (same image as older-09) in {f.relative_to(ROOT)}")
+        if f.parent.name != "ai-work":
+            for k in NUDES_NEW | NUDES_EXISTING:
+                if k in text:
+                    probs.append(f"nude piece {k} on {f.relative_to(ROOT)}")
+    if "Steven Lyon" in ai_work and ai_work.count("Steven Lyon") != 1 or "AI collaboration with Steven Lyon, 2023 — " not in ai_work:
+        probs.append(f"Steven Lyon credit appears {ai_work.count('Steven Lyon')} times on AI Work, want once (n11 only)")
     return probs
 
 
@@ -161,11 +215,14 @@ def static_checks():
             probs.append(f"older art or plate 06/07 outside AI Work: {f.relative_to(ROOT)}")
     probs += root_relative_problems(built + sorted((ROOT / "assets").glob("*")))
     probs += contact_problems(built)
+    probs += nude_problems(built)
     older = sorted(set(OLDER_ART.findall((ROOT / "ai-work" / "index.html").read_text(encoding="utf-8"))))
     videos = [s["id"] for s in SLOTS if s["video"]]
     print(f"{'PASS' if not probs else 'FAIL'} static: 6 slots in config, videos only from media/slots/ ({', '.join(videos)}), no loop-04 slot, no ai-08/bathhouse/studio-07 in pages, assets or media; "
           "older art and plates 06/07 on AI Work only; no root-relative URLs; "
-          "contact email once, as a mailto in About #contact, no [contact email] left")
+          "contact address absent from every text file, About #contact holds the only spot; "
+          f"new nudes {sorted(NUDES_NEW)} and pending {sorted(NUDES_EXISTING)} on AI Work only, "
+          f"{DUPLICATE_NOT_SHOWN} (duplicate of older-09) and dropped N03/05/06/09/10/24/25 nowhere")
     print(f"     Distorted Beauty / older AI art on /ai-work/ ({len(older)}): {' '.join(older)}")
     for pr in probs[:12]:
         print("    -", pr)
@@ -226,12 +283,64 @@ def link_checks(browser):
             status = ctx.request.get(url).status
             if status != 200:
                 probs.append(f"{path}: {href} -> {status}")
-    page.goto(BASE + "/about/", wait_until="domcontentloaded")
-    mailto = page.eval_on_selector_all(".contact-card:has(#contact) a[href^='mailto:']", "as => as.map(a => [a.href, a.textContent])")
-    if mailto != [[f"mailto:{CONTACT_EMAIL}", CONTACT_EMAIL]]:
-        probs.append(f"About #contact mailto links rendered as {mailto}")
     ctx.close()
-    print(f"{'PASS' if not probs else 'FAIL'} internal links: {len(checked)} unique URLs from {len(PAGES)} pages all load under {BASE}/; About #contact renders one mailto link")
+    print(f"{'PASS' if not probs else 'FAIL'} internal links: {len(checked)} unique URLs from {len(PAGES)} pages all load under {BASE}/")
+    for pr in probs[:8]:
+        print("    -", pr)
+    return bool(probs)
+
+
+MAILTOS = """() => [...document.querySelectorAll('a[href^="mailto:"]')].map(a => ({href: a.href, text: a.textContent,
+  inContact: !!a.closest('.contact-card:has(#contact)'), visible: a.checkVisibility() && a.getBoundingClientRect().width > 0}))"""
+
+
+def first_load_check(browser, path):
+    """First-load transfer at 390 without scrolling, so lazy media stays out; any failed request fails it."""
+    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    cdp = ctx.new_cdp_session(page)
+    cdp.send("Network.enable")
+    total = {"bytes": 0, "n": 0}
+
+    def done(ev):
+        total["bytes"] += ev.get("encodedDataLength", 0)
+        total["n"] += 1
+    cdp.on("Network.loadingFinished", done)
+    bad = []
+    page.on("response", lambda r: r.status >= 400 and bad.append(r.url))
+    page.goto(BASE + path, wait_until="networkidle")
+    page.wait_for_timeout(1500)
+    kb = total["bytes"] / 1024
+    ok = kb < 1200 and not bad
+    ctx.close()
+    print(f"{'PASS' if ok else 'FAIL'} {path} first-load transfer at 390: {kb:.0f} KB in {total['n']} requests, "
+          f"{len(bad)} failed (budget 1200 KB, 0 failed)")
+    return not ok
+
+
+def contact_checks(browser):
+    """With JS the About contact spot shows the one working mailto link; without JS only the [at]/[dot] text shows."""
+    probs = []
+    for w in (390, 1440):
+        ctx = browser.new_context(viewport={"width": w, "height": 900 if w > 600 else 844})
+        page = ctx.new_page()
+        for path in PAGES:
+            page.goto(BASE + path, wait_until="load")
+            links = page.evaluate(MAILTOS)
+            want = [{"href": "mailto:" + CONTACT_EMAIL, "text": CONTACT_EMAIL, "inContact": True, "visible": True}] if path == "/about/" else []
+            if links != want:
+                probs.append(f"{path} at {w}: mailto links {links}, want {want}")
+        ctx.close()
+    ctx = browser.new_context(java_script_enabled=False, viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    page.goto(BASE + "/about/", wait_until="load")
+    shown = page.inner_text(".contact-card")
+    html_now = page.content()
+    if EMAIL_FALLBACK not in shown or EMAIL_LEAK.search(html_now) or "mailto:" in html_now:
+        probs.append(f"no-JS About contact shows {shown.split(chr(10))[-3:]!r}; address or mailto in page: {bool(EMAIL_LEAK.search(html_now))}")
+    ctx.close()
+    print(f"{'PASS' if not probs else 'FAIL'} contact email: one visible mailto in About #contact at 390 and 1440, none on other pages; "
+          f"no-JS shows '{EMAIL_FALLBACK}' and no address")
     for pr in probs[:8]:
         print("    -", pr)
     return bool(probs)
@@ -355,27 +464,9 @@ def run():
                     ctx.close()
         failures += slot_checks(browser)
         failures += link_checks(browser)
-        # Home first-load transfer at 390 (no scrolling, lazy media excluded by not scrolling).
-        ctx = browser.new_context(viewport={"width": 390, "height": 844})
-        page = ctx.new_page()
-        cdp = ctx.new_cdp_session(page)
-        cdp.send("Network.enable")
-        total = {"bytes": 0, "n": 0}
-
-        def done(ev):
-            total["bytes"] += ev.get("encodedDataLength", 0)
-            total["n"] += 1
-        cdp.on("Network.loadingFinished", done)
-        bad = []
-        page.on("response", lambda r: r.status >= 400 and bad.append(r.url))
-        page.goto(BASE + "/", wait_until="networkidle")
-        page.wait_for_timeout(1500)
-        kb = total["bytes"] / 1024
-        ok = kb < 1200 and not bad
-        failures += not ok
-        print(f"{'PASS' if ok else 'FAIL'} home first-load transfer at 390: {kb:.0f} KB in {total['n']} requests, "
-              f"{len(bad)} failed (budget 1200 KB, 0 failed)")
-        ctx.close()
+        failures += contact_checks(browser)
+        for path in ("/", "/ai-work/"):
+            failures += first_load_check(browser, path)
         browser.close()
     (OUT / "report.json").write_text(json.dumps(report, indent=1))
     print("TOTAL FAILURES:", failures)
