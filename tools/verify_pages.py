@@ -17,7 +17,7 @@ from playwright.sync_api import sync_playwright
 BASE = sys.argv[1].rstrip("/")
 OUT = Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
-PAGES = ["/", "/photography/", "/ai-work/", "/about/"]
+PAGES = ["/", "/photography/", "/ai-work/", "/about/", "/360/"]
 WIDTHS = [390, 820, 1440]
 FORBIDDEN = re.compile(r"photos/(ai-|3d-|360)|studio-07|lifestyle-(02|14|15|16)|ai-0?8\b|ai-16")
 # Older AI art that Gates cleared (Dec 8, 8:45 AM) for the AI Work page only, nudes included.
@@ -32,8 +32,12 @@ OLDER_ART = re.compile(r"/(plate-\d\d|older-\d\d|lace-bw|n11-ste-tg2-044)(?:-\d+
 ROOT = Path(__file__).resolve().parent.parent
 _slots_text = (ROOT / "assets" / "slots.js").read_text(encoding="utf-8")
 SLOTS = json.loads(_slots_text[_slots_text.index("["):_slots_text.rindex("]") + 1])
-PAGE_PATH = {"home": "/", "photography": "/photography/", "ai-work": "/ai-work/"}
-SLOT_IMAGES = {"studio-04", "studio-11", "lifestyle-23", "ai-05", "studio-08", "lifestyle-21"}
+PAGE_PATH = {"home": "/", "photography": "/photography/", "ai-work": "/ai-work/", "360": "/360/"}
+# Gates's eight 360 favourites, in his order (PA, Dec 8, 10:56 AM). L'Oréal Matrix is dropped entirely.
+TOURS = ["freetown", "vsing", "vf", "smt", "j360", "mf1", "anubis", "10b"]
+TOUR_URL = "https://terrygates360.com/{}/"
+SLOT_IMAGES = {"studio-04", "studio-11", "lifestyle-23", "ai-05", "studio-08", "lifestyle-21"} | {f"360-{t}" for t in TOURS}
+MATRIX = re.compile(r"matrix|arcaderu", re.I)
 # The old site's photos/ai-08.jpg is a different picture (a beauty close-up) kept with the old folders.
 OLD_SITE_FILES = {"photos/ai-08.jpg"}
 # Built from parts so this file never holds the whole address either.
@@ -186,11 +190,46 @@ def nude_problems(built):
     return probs
 
 
+def tour_problems(built):
+    """Eight 360 tiles and slots in Gates's order, direct tour links in new tabs, a 360 nav item everywhere, no Matrix."""
+    probs = []
+    tours = (ROOT / "360" / "index.html").read_text(encoding="utf-8")
+    want_ids = [f"360-{t}" for t in TOURS]
+    if [s["id"] for s in SLOTS if s["page"] == "360"] != want_ids:
+        probs.append(f"360 slots {[s['id'] for s in SLOTS if s['page'] == '360']} != {want_ids}")
+    tiles = re.findall(r'<article class="tour[^"]*">.*?</article>', tours, re.S)
+    if len(tiles) != len(TOURS):
+        probs.append(f"{len(tiles)} tiles on /360/, want {len(TOURS)}")
+    buttons = re.findall(r'<a class="link tour-open" href="([^"]*)" target="_blank" rel="noopener"[^>]*>Open interactive 360', tours)
+    if buttons != [TOUR_URL.format(t) for t in TOURS]:
+        probs.append(f"360 buttons {buttons} != direct tour URLs in order")
+    if [re.search(r'data-slot="([^"]+)"', t).group(1) if 'data-slot="' in t else None for t in tiles] != want_ids:
+        probs.append("a 360 tile is not its own slot, in order")
+    for f in built:
+        text = f.read_text(encoding="utf-8")
+        if re.search(r'href="https?://(?:www\.)?terrygates360\.com/?"', text):
+            probs.append(f"bare terrygates360.com link in {f.relative_to(ROOT)}")
+        nav = re.search(r'<nav class="nav".*?</nav>', text, re.S).group(0)
+        labels = re.findall(r">([^<]+)</a>", nav)
+        if labels[:3] != ["Photography", "AI Work", "360"]:
+            probs.append(f"nav on {f.relative_to(ROOT)} is {labels}, want 360 right after AI Work")
+        if ('href="../360/" aria-current="page">360<' in nav) != (f.parent.name == "360"):
+            probs.append(f"360 aria-current wrong on {f.relative_to(ROOT)}")
+    for f in sorted(ROOT.rglob("*")):
+        if ".git" in f.parts or "vendor" in f.parts or not f.is_file() or f.name == "verify_pages.py":
+            continue
+        if MATRIX.search(str(f.relative_to(ROOT))):
+            probs.append(f"Matrix file {f.relative_to(ROOT)}")
+        elif f.suffix.lower() in TEXT_SUFFIXES and MATRIX.search(f.read_text(encoding="utf-8", errors="ignore")):
+            probs.append(f"Matrix text in {f.relative_to(ROOT)}")
+    return probs
+
+
 def static_checks():
     """Config shape, no trace of ai-08 (the bathhouse still), no root-relative URLs."""
     probs = []
     ids = [s["id"] for s in SLOTS]
-    if len(SLOTS) != 6 or len(set(ids)) != 6 or {s["image"] for s in SLOTS} != SLOT_IMAGES:
+    if len(SLOTS) != 14 or len(set(ids)) != 14 or {s["image"] for s in SLOTS} != SLOT_IMAGES:
         probs.append(f"slot config: {len(SLOTS)} slots, images {sorted(s['image'] for s in SLOTS)}")
     for s in SLOTS:
         if s["image"].startswith("ai-") != (s["page"] == "ai-work"):
@@ -200,7 +239,7 @@ def static_checks():
             probs.append(f"slot {s['id']}: video {v!r} must be an existing media/slots/*.mp4 with no leading slash")
     if "loop-04" in _slots_text:
         probs.append("loop-04 is wired as a slot video in assets/slots.js")
-    built = [ROOT / p for p in ("index.html", "photography/index.html", "ai-work/index.html", "about/index.html")]
+    built = [ROOT / p for p in ("index.html", "photography/index.html", "ai-work/index.html", "about/index.html", "360/index.html")]
     for f in built + sorted((ROOT / "assets").glob("*")) + [ROOT / "media" / "MANIFEST.md", ROOT / "tools" / "build_pages.py"]:
         text = f.read_text(encoding="utf-8")
         for word in ("ai-08", "bathhouse", "studio-07"):
@@ -216,13 +255,15 @@ def static_checks():
     probs += root_relative_problems(built + sorted((ROOT / "assets").glob("*")))
     probs += contact_problems(built)
     probs += nude_problems(built)
+    probs += tour_problems(built)
     older = sorted(set(OLDER_ART.findall((ROOT / "ai-work" / "index.html").read_text(encoding="utf-8"))))
     videos = [s["id"] for s in SLOTS if s["video"]]
-    print(f"{'PASS' if not probs else 'FAIL'} static: 6 slots in config, videos only from media/slots/ ({', '.join(videos)}), no loop-04 slot, no ai-08/bathhouse/studio-07 in pages, assets or media; "
+    print(f"{'PASS' if not probs else 'FAIL'} static: 14 slots in config (8 on /360/), videos only from media/slots/ ({', '.join(videos)}), no loop-04 slot, no ai-08/bathhouse/studio-07 in pages, assets or media; "
           "older art and plates 06/07 on AI Work only; no root-relative URLs; "
           "contact address absent from every text file, About #contact holds the only spot; "
           f"new nudes {sorted(NUDES_NEW)} and pending {sorted(NUDES_EXISTING)} on AI Work only, "
-          f"{DUPLICATE_NOT_SHOWN} (duplicate of older-09) and dropped N03/05/06/09/10/24/25 nowhere")
+          f"{DUPLICATE_NOT_SHOWN} (duplicate of older-09) and dropped N03/05/06/09/10/24/25 nowhere; "
+          f"/360/ has {len(TOURS)} tiles and slots in order with direct tour buttons, 360 nav after AI Work everywhere, no Matrix")
     print(f"     Distorted Beauty / older AI art on /ai-work/ ({len(older)}): {' '.join(older)}")
     for pr in probs[:12]:
         print("    -", pr)
@@ -316,6 +357,34 @@ def first_load_check(browser, path):
     print(f"{'PASS' if ok else 'FAIL'} {path} first-load transfer at 390: {kb:.0f} KB in {total['n']} requests, "
           f"{len(bad)} failed (budget 1200 KB, 0 failed)")
     return not ok
+
+
+def tour_checks(browser):
+    """In the browser the 360 nav item resolves to /360/ on every page; every tour button's URL answers without a 5xx."""
+    probs = []
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    for path in PAGES:
+        page.goto(BASE + path, wait_until="domcontentloaded")
+        hrefs = page.eval_on_selector_all("nav.nav a", "as => as.filter(a => a.textContent.trim() === '360').map(a => a.href)")
+        if hrefs != [BASE + "/360/"]:
+            probs.append(f"{path}: 360 nav links {hrefs}")
+    page.goto(BASE + "/360/", wait_until="domcontentloaded")
+    buttons = page.eval_on_selector_all("a.tour-open", "as => as.map(a => [a.href, a.target, a.rel])")
+    statuses = []
+    for href, target, rel in buttons:
+        try:
+            status = ctx.request.get(href, timeout=30000, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"}).status
+        except Exception as e:
+            status = f"error {type(e).__name__}"
+        statuses.append(f"{href.split('/')[-2]}={status}")
+        if not isinstance(status, int) or status >= 500 or target != "_blank" or rel != "noopener":
+            probs.append(f"{href}: status {status}, target={target}, rel={rel}")
+    ctx.close()
+    print(f"{'PASS' if not probs else 'FAIL'} 360: nav item resolves to /360/ on all {len(PAGES)} pages; tour buttons {' '.join(statuses)}")
+    for pr in probs[:8]:
+        print("    -", pr)
+    return bool(probs)
 
 
 def contact_checks(browser):
@@ -465,6 +534,7 @@ def run():
         failures += slot_checks(browser)
         failures += link_checks(browser)
         failures += contact_checks(browser)
+        failures += tour_checks(browser)
         for path in ("/", "/ai-work/"):
             failures += first_load_check(browser, path)
         browser.close()
