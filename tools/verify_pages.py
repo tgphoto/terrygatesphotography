@@ -38,6 +38,7 @@ TOURS = ["freetown", "vsing", "vf", "smt", "j360", "mf1", "anubis", "10b"]
 TOUR_URL = "https://terrygates360.com/{}/"
 SLOT_IMAGES = {"studio-04", "studio-11", "lifestyle-23", "older-10", "studio-08", "lifestyle-21"} | {f"360-{t}" for t in TOURS}
 MATRIX = re.compile(r"matrix|arcaderu", re.I)
+STUDIO_07 = re.compile(r"studio[-_ ]?0?7\b", re.I)
 # The old site's photos/ai-08.jpg is a different picture (a beauty close-up) kept with the old folders.
 OLD_SITE_FILES = {"photos/ai-08.jpg"}
 # Built from parts so this file never holds the whole address either.
@@ -245,6 +246,14 @@ def static_checks():
         for word in ("ai-08", "bathhouse", "studio-07"):
             if word in text:
                 probs.append(f"{word} in {f.relative_to(ROOT)}")
+    # studio-07 (a real-photo nude) is deleted from this branch: no file and no reference in any text file.
+    for f in sorted(ROOT.rglob("*")):
+        if ".git" in f.parts or not f.is_file() or f.name == "verify_pages.py":
+            continue
+        if STUDIO_07.search(f.name):
+            probs.append(f"studio-07 file {f.relative_to(ROOT)} exists")
+        elif f.suffix.lower() in TEXT_SUFFIXES and STUDIO_07.search(f.read_text(encoding="utf-8", errors="ignore")):
+            probs.append(f"studio-07 referenced in {f.relative_to(ROOT)}")
     files = [p for p in ROOT.rglob("*ai-08*") if ".git" not in p.parts]
     for p in files:
         if str(p.relative_to(ROOT)) not in OLD_SITE_FILES:
@@ -258,7 +267,7 @@ def static_checks():
     probs += tour_problems(built)
     older = sorted(set(OLDER_ART.findall((ROOT / "ai-work" / "index.html").read_text(encoding="utf-8"))))
     videos = [s["id"] for s in SLOTS if s["video"]]
-    print(f"{'PASS' if not probs else 'FAIL'} static: 14 slots in config (8 on /360/), videos only from media/slots/ ({', '.join(videos)}), no loop-04 slot, no ai-08/bathhouse/studio-07 in pages, assets or media; "
+    print(f"{'PASS' if not probs else 'FAIL'} static: 14 slots in config (8 on /360/), videos only from media/slots/ ({', '.join(videos)}), no loop-04 slot, no ai-08/bathhouse in pages, assets or media; studio-07 file and every reference gone; "
           "older art and plates 06/07 on AI Work only; no root-relative URLs; "
           "contact address absent from every text file, About #contact holds the only spot; "
           f"new nudes {sorted(NUDES_NEW)} and pending {sorted(NUDES_EXISTING)} on AI Work only, "
