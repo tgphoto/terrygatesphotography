@@ -29,7 +29,7 @@ The redesigned 360 page (`360/index.html`) is built by `tools/build_pages.py` fr
 3. Add a slot to `assets/slots.js`: `{"id": "360-<tour>", "page": "360", "image": "360-<tour>", "video": ""}`.
 4. Run `python3 tools/build_pages.py`.
 
-Each tile links straight to its tour page and opens it in a new tab. Never link the bare `https://terrygates360.com/`: its home page is broken. The grid has room for a ninth tile, which fills the last gap at every width.
+Each tile links straight to its tour page and opens it in a new tab. Never link the bare `https://terrygates360.com/`: its home page is broken. The grid fills evenly with a ninth tile, but none is planned.
 
 ## Scroll-video slots
 

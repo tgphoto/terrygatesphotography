@@ -137,8 +137,8 @@ for key, credit, title, alt in ARCHIVE_EXTRA:
     MEDIA[key] = (f"media/older/{key}.jpg", AI, f"{credit} — {title}", alt, None)
 
 # 360 tours, Gates's eight favourites in his order (PA, Dec 8, 10:56 AM). Titles and years come from
-# ai-portfolio/360/inventory.md; [client] and [year] mark facts no source gives. Posters are each
-# tour's start view with the player's control bar cropped off.
+# ai-portfolio/360/inventory.md; [client] and [year] mark facts no source gives. Posters are PA's
+# stills from the scroll clips (Dec 8, 12:29 PM).
 TOURS = [
     # tour, client, title, year, note, alt
     ("freetown", "Sass & Bide", "FREETOWN", None, "World's first 360 fashion campaign, 2013",
@@ -161,7 +161,7 @@ TOURS = [
 TOUR_URL = "https://terrygates360.com/{}/"
 for tour, client, title, year, note, alt in TOURS:
     name = " — ".join(x for x in (client, title) if x)
-    MEDIA[f"360-{tour}"] = (f"media/360/360-{tour}.jpg", PHOTO, name, f"Start view of the {name} 360 tour: {alt}", year)
+    MEDIA[f"360-{tour}"] = (f"media/360/360-{tour}.jpg", PHOTO, name, f"Still from the {name} 360 tour: {alt}", year)
 
 E = html.escape
 
