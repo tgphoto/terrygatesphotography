@@ -1,0 +1,598 @@
+#!/usr/bin/env python3
+"""Build the four Redesign A pages and their web-sized images.
+
+Run from the site root:  python3 tools/build_pages.py
+Safe to rerun: web copies are made only when missing, pages are rewritten.
+"""
+import html
+import os
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "media" / "web"
+KEEP_ORIGINAL_BYTES = 350 * 1024
+
+PHOTO, AI = "PHOTO", "AI"
+
+# id: (file, tag, caption title, alt text, year)
+MEDIA = {
+    # Studio
+    "studio-01": ("photos/studio-01.jpg", PHOTO, "Studio — Braids and white towel", "Model with long braids holding a white towel around her neck, crosses and chains, on white", None),
+    "studio-02": ("photos/studio-02.jpg", PHOTO, "Studio — Neck and ear profile", "Black-and-white close-up of a model's neck and jaw, head tipped back", None),
+    "studio-03": ("photos/studio-03.jpg", PHOTO, "Studio — Bandage wrap, clear sunglasses", "Model in a white head wrap and clear sunglasses, hands on her cheeks, in a woven jacket", None),
+    "studio-04": ("photos/studio-04.jpg", PHOTO, "Studio — Tan knit and fur", "Model mid-stride in tan trousers and a fur vest, holding a yellow bag, grey backdrop", None),
+    "studio-05": ("photos/studio-05.jpg", PHOTO, "Studio — Denim duo", "Two models in denim sitting close together on a stool", None),
+    "studio-06": ("photos/studio-06.jpg", PHOTO, "Studio — Seated in red suit", "Model in a red suit and red platform sandals seated on a black block", None),
+    "studio-08": ("photos/studio-08.jpg", PHOTO, "Studio — Portrait study", "Close portrait of a model with long dark hair on grey", None),
+    "studio-09": ("photos/studio-09.jpg", PHOTO, "Studio — Eye and lip close-up", "Beauty close-up of a smoky plum eye and glossy lips", None),
+    "studio-10": ("photos/studio-10.jpg", PHOTO, "Studio — Red and gold face paint", "Model with braids, red and gold paint across his face and a sculpted gold mouthpiece", None),
+    "studio-11": ("photos/studio-11.jpg", PHOTO, "Studio — Coral headpiece", "Smiling model in a towering pink and violet coral-like headpiece and collar", None),
+    "studio-12": ("photos/studio-12.jpg", PHOTO, "Studio — Gold gauntlets", "Male model in gold gauntlets and a gold fringed skirt, dark lipstick", None),
+    # Lifestyle
+    "lifestyle-01": ("photos/lifestyle-01.jpg", PHOTO, "Lifestyle — Two women, night flash", "Black-and-white flash portrait of two women in a bar", None),
+    "lifestyle-03": ("photos/lifestyle-03.jpg", PHOTO, "Lifestyle — Poolside at dusk", "Couple leaning together at the edge of a pool in low evening sun", None),
+    "lifestyle-04": ("photos/lifestyle-04.jpg", PHOTO, "Lifestyle — Low-light couple", "Woman and man in near darkness, her hand at her collar", None),
+    "lifestyle-05": ("photos/lifestyle-05.jpg", PHOTO, "Lifestyle — Night swim", "Woman lying at the edge of a blue-lit pool at night", None),
+    "lifestyle-06": ("photos/lifestyle-06.jpg", PHOTO, "Lifestyle — Sunscreen mist", "Woman in sunglasses spraying sunscreen mist by a pool", None),
+    "lifestyle-08": ("photos/lifestyle-08.jpg", PHOTO, "Lifestyle — Pool edge", "Woman in large sunglasses resting her head on her arms at the pool edge", None),
+    "lifestyle-09": ("photos/lifestyle-09.jpg", PHOTO, "Lifestyle — Turquoise towel", "Woman in sunglasses lying on a turquoise towel, hand at her temple", None),
+    "lifestyle-10": ("photos/lifestyle-10.jpg", PHOTO, "Lifestyle — Into the pool", "Couple seen from behind walking into a pool", None),
+    "lifestyle-12": ("photos/lifestyle-12.jpg", PHOTO, "Lifestyle — Poolside pair", "Woman in sunglasses resting her head on a man's legs beside a pool", None),
+    "lifestyle-17": ("photos/lifestyle-17.jpg", PHOTO, "Lifestyle — Night out", "Four friends in evening wear in a warm, motion-blurred bar", None),
+    "lifestyle-18": ("photos/lifestyle-18.jpg", PHOTO, "Lifestyle — Flower tunnel", "Couple walking arm in arm through a tunnel of hanging orange flowers", None),
+    "lifestyle-19": ("photos/lifestyle-19.jpg", PHOTO, "Lifestyle — Head back, lounge", "Woman in a black dress tipping her head back in a dim lounge", None),
+    "lifestyle-20": ("photos/lifestyle-20.jpg", PHOTO, "Lifestyle — Window silhouette", "Black-and-white silhouette of a woman in a gown at a hotel window", None),
+    "lifestyle-21": ("photos/lifestyle-21.jpg", PHOTO, "Lifestyle — Crystal gown, backlight", "Woman in a crystal-beaded gown and long gloves in soft backlight", None),
+    "lifestyle-22": ("photos/lifestyle-22.jpg", PHOTO, "Lifestyle — Conservatory walk", "Black-and-white couple walking through a glass conservatory", None),
+    "lifestyle-23": ("photos/lifestyle-23.jpg", PHOTO, "Lifestyle — Feathers and flare", "Dancer in a feathered crystal costume against a bright window", None),
+    "lifestyle-24": ("photos/lifestyle-24.jpg", PHOTO, "Lifestyle — Gold dress at the bar", "Woman in a gold halter dress beside a man in a plaid jacket at a bar", None),
+    "lifestyle-26": ("photos/lifestyle-26.jpg", PHOTO, "Lifestyle — Bar stool", "Woman in a gold dress seated at a bar with a man in black beside her", None),
+    "lifestyle-27": ("photos/lifestyle-27.jpg", PHOTO, "Lifestyle — Red room band", "Jazz band and dancers in a red lounge with leopard chairs", None),
+    "lifestyle-28": ("photos/lifestyle-28.jpg", PHOTO, "Lifestyle — Band portrait", "Black-and-white group portrait of a jazz band around a singer", None),
+    # Event
+    "event-01": ("photos/event-01.jpg", PHOTO, "Event — Fire performer", "Black-and-white photo of a performer in a jeweled headdress at a night event", None),
+    # AI stills
+    "ai-01": ("media/ai/ai-01.jpg", AI, "Street style — Red coat", "AI image: street-style portrait of a woman in a red coat in daylight", None),
+    "ai-02": ("media/ai/ai-02.jpg", AI, "Front row — White suit trackside", "AI image: woman in a white tailored suit and red sandals in a trackside front row", None),
+    "ai-03": ("media/ai/ai-03.jpg", AI, "Street style — Bouclé, night flash", "AI image: woman in a bouclé jacket photographed with night flash", None),
+    "ai-04": ("media/ai/ai-04.jpg", AI, "Crystal mini in a gym", "AI image: woman in a teal crystal-trim mini dress standing in a gym", None),
+    "ai-05": ("media/ai/ai-05.jpg", AI, "Ivory gown, drained pool", "AI image: ivory couture gown in a drained algae-green pool under a giant cobweb", None),
+    "ai-06": ("media/ai/ai-06.jpg", AI, "Trench coat, glowing moon", "AI image: black-and-white trench-coat editorial, a courier hands over a glowing moon", None),
+    "ai-07": ("media/ai/ai-07.jpg", AI, "Silk column on a giant snail", "AI image: silk column dress on a giant snail in a dentist's waiting room", None),
+    "ai-08": ("media/ai/ai-08.jpg", AI, "Leather trench, bathhouse", "AI image: older model in a leather trench in a steamy bathhouse", None),
+    "ai-09": ("media/ai/ai-09.jpg", AI, "Ivory tuxedo, frozen wave", "AI image: ivory tuxedo coat before a frozen tidal wave on scaffolding", None),
+    "ai-10": ("media/ai/ai-10.jpg", AI, "Cable knit, stranded boat", "AI image: cable knit on a stranded fishing boat with a goat", None),
+    "ai-11": ("media/ai/ai-11.jpg", AI, "Please keep still", "AI image: bathroom with a PLEASE KEEP STILL sign and grandmothers marching in velour tracksuits", None),
+    "ai-12": ("media/ai/ai-12.jpg", AI, "Bouclé jacket, wood chipper", "AI image: woman in a bouclé jacket toasting a marshmallow as a wood chipper sprays cash", None),
+    "ai-13": ("media/ai/ai-13.jpg", AI, "Chinoiserie palace hall", "AI image: Art Deco chinoiserie palace hall with gold-leaf cranes", None),
+    "ai-14": ("media/ai/ai-14.jpg", AI, "Teal knit, skate bowl", "AI image: teal crystal-trim mini on the rim of a skate bowl", None),
+    "ai-15": ("media/ai/ai-15.jpg", AI, "Melting ice ladder", "AI image: black column dress on a melting ice ladder over a mall balcony", None),
+    # Loops (src is the mp4, poster is the matching jpg)
+    "loop-01": ("media/loops/loop-01.mp4", AI, "Loop — Beauty close-up", "AI video loop: beauty close-up in soft studio light", None),
+    "loop-02": ("media/loops/loop-02.mp4", AI, "Loop — Serum", "AI video loop: skincare serum beauty close-up", None),
+    "loop-03": ("media/loops/loop-03.mp4", AI, "Loop — Rose arch", "AI video loop: couture bridal scene under a sculpted rose arch", None),
+    "loop-04": ("media/loops/loop-04.mp4", AI, "Loop — Emerald slip, open field", "AI video loop: emerald silk slip dress in an open field", None),
+    "loop-05": ("media/loops/loop-05.mp4", AI, "Loop — Neon street", "AI video loop: night street close-up with neon bokeh", None),
+    "loop-06": ("media/loops/loop-06.mp4", AI, "Loop — Launderette", "AI video loop: night street outside a launderette, wet pavement", None),
+    "loop-07": ("media/loops/loop-07.mp4", AI, "Loop — Window light", "AI video loop: window-light portrait in a linen top", None),
+}
+
+# Distorted Beauty plates: (number, file, ref, alt, credit)
+PLATES = [
+    ("01", "plate-01", "TG-RO-014", "pink sculpted shapes split the face, a lip where the eye should be", None),
+    ("02", "plate-02", "TG-RO-051", "glossy violet shapes fold the face over itself", None),
+    ("03", "plate-03", "TG-RO-009", "pale model framed by mauve velvet petal sculptures", None),
+    ("04", "plate-04", "TG-RO-019", "a ridge runs down the forehead, eyes closed", None),
+    ("05", "plate-05", "TG-RO-016", "glitter lips, black ribbon shape down the forehead", None),
+    ("06", "plate-08", "GEO-COL1-020", "two faces overlap behind a cut chrome visor", "with Georgina, makeup artist"),
+    ("07", "plate-09", "TG-RO-015", "glitter spheres orbit the head like planets", None),
+    ("08", "plate-10", "ISO-X-056", "dark textured hood in profile, green coral form over the eyes", "with Isolde"),
+    ("09", "plate-11", "ISO-X-002", "black lacquered mask, spiky crown, silver mesh mouth", "with Isolde"),
+    ("10", "plate-12", "ISO-X-006", "face framed by flat neon-green organic shapes", "with Isolde"),
+    ("11", "plate-13", "EME-TG-095", "maximalist headdress of feathers, flowers and beads", "with Emerson"),
+    ("12", "plate-14", "BRE-TG-011", "jeweled fan headdress and crystal eye mask", "with Brede"),
+]
+for num, key, ref, desc, credit in PLATES:
+    MEDIA[key] = (f"media/distorted/{key}.jpg", AI, f"Plate {num}", f"AI image, Distorted Beauty plate {num}: {desc}", "2022–23")
+
+E = html.escape
+
+
+# ---------- images ----------
+
+def web_variants(rel):
+    """Return ([(url, width)], width, height), making web copies when needed."""
+    src = ROOT / rel
+    im = Image.open(src)
+    ow, oh = im.size
+    widths = [w for w in (480, 960) if w < ow * 0.9]
+    keep_original = os.path.getsize(src) <= KEEP_ORIGINAL_BYTES and max(ow, oh) <= 1600
+    if not keep_original:
+        widths.append(min(ow, 1200))
+    result = []
+    for w in widths:
+        dest = WEB / f"{Path(rel).stem}-{w}.jpg"
+        if not dest.exists():
+            WEB.mkdir(parents=True, exist_ok=True)
+            im.convert("RGB").resize((w, round(oh * w / ow)), Image.LANCZOS).save(
+                dest, "JPEG", quality=78, progressive=True, optimize=True)
+        result.append(("/" + str(dest.relative_to(ROOT)), w))
+    if keep_original:
+        result.append(("/" + rel, ow))
+    return result, ow, oh
+
+
+def caption(key, extra=""):
+    _, tag, title, _, year = MEDIA[key]
+    year_html = f'<span class="cap-year">{year}</span>' if year else ""
+    return (f'<figcaption class="cap"><span class="cap-tag">{tag}</span><span class="cap-rule" aria-hidden="true"></span>'
+            f'<span class="cap-title">{E(title)}</span>{year_html}{extra}</figcaption>')
+
+
+def fig(key, cls="", style="", sizes="(min-width: 768px) 30vw, 90vw", eager=False, speed=None, deal=False):
+    rel, tag, title, alt, year = MEDIA[key]
+    attrs = f' style="{style}"' if style else ""
+    data = (f' data-speed="{speed}"' if speed else "") + (" data-deal" if deal else "")
+    if rel.endswith(".mp4"):
+        poster = rel[:-4] + ".jpg"
+        pw, ph = Image.open(ROOT / poster).size
+        loop = '<span class="cap-loop"><i class="loop-dot" aria-hidden="true"></i>Loop</span>'
+        return (f'<figure class="fig fig--loop {cls}"{attrs}{data}>'
+                f'<div class="loop-frame"><video class="loop" muted loop playsinline preload="none" poster="/{poster}" '
+                f'width="{pw}" height="{ph}" aria-label="{E(alt)}"><source src="/{rel}" type="video/mp4"></video></div>'
+                f'{caption(key, loop)}</figure>')
+    variants, w, h = web_variants(rel)
+    src = next((u for u, vw in variants if vw == 960), variants[-1][0])
+    srcset = ", ".join(f"{u} {vw}w" for u, vw in variants)
+    load = 'loading="eager" fetchpriority="high"' if eager else 'loading="lazy"'
+    return (f'<figure class="fig {cls}"{attrs}{data}>'
+            f'<img src="{src}" srcset="{srcset}" sizes="{sizes}" width="{w}" height="{h}" alt="{E(alt)}" {load} decoding="async">'
+            f'{caption(key)}</figure>')
+
+
+# ---------- shared chrome ----------
+
+NAV = [
+    ("Photography", "/photography/", "photography"),
+    ("AI Work", "/ai-work/", "ai-work"),
+    ("Distorted Beauty", "/ai-work/#distorted-beauty", None),
+    ("About", "/about/", "about"),
+    ("Contact", "/about/#contact", None),
+]
+FONTS = ("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Libre+Franklin&"
+         "family=Monsieur+La+Doulaise&family=Open+Sans:wght@300;400&display=swap")
+DESCRIPTION = ("Terry Gates, AI creative director, art director and fashion and beauty photographer in Las Vegas. "
+               "Photography and generative AI work, kept in separate sections.")
+
+
+def head(title, path):
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{E(title)}</title>
+<meta name="description" content="{E(DESCRIPTION)}">
+<link rel="canonical" href="https://terrygatesphotography.com{path}">
+<link rel="icon" href="/favicon.svg">
+<script>(function(){{var q=new URLSearchParams(location.search),r=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!q.has('static')&&!r){{var d=document.documentElement;d.classList.add('motion');setTimeout(function(){{if(!d.classList.contains('motion-ready'))d.classList.remove('motion')}},2500)}}}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{FONTS}">
+<link rel="stylesheet" href="/assets/paper.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>"""
+
+
+def header(current):
+    links = []
+    for label, href, page in NAV:
+        cur = ' aria-current="page"' if page and page == current else ""
+        links.append(f'<li><a href="{href}"{cur}>{label}</a></li>')
+    return f"""<header class="site-header">
+  <a class="wordmark" href="/">terry gates</a>
+  <nav class="nav" aria-label="Main"><ul>{''.join(links)}</ul></nav>
+</header>"""
+
+
+FOOT_THUMBS = ["studio-06", "ai-05", "studio-02", "ai-14", "plate-09"]
+
+
+def footer():
+    thumbs = "".join(
+        f'<li>{fig(k, "fig--thumb", sizes="(min-width: 768px) 120px, 18vw")}</li>' for k in FOOT_THUMBS)
+    return f"""<footer class="site-footer">
+  <div class="wrap foot-grid">
+    <div>
+      <a class="wordmark wordmark--small" href="/">terry gates</a>
+      <ul class="foot-thumbs">{thumbs}</ul>
+    </div>
+    <div class="foot-text">
+      <p class="micro">AI Creative Director · Art Director · Fashion and Beauty</p>
+      <p>Based in Las Vegas. Open to relocation to Los Angeles or New York, and to remote work.</p>
+      <p><a class="link" href="https://www.instagram.com/terrygates/" rel="noopener">Instagram @terrygates</a><br>Email [contact email]</p>
+    </div>
+  </div>
+  <div class="wrap foot-rule"><p class="micro">© Terry Gates</p><a class="micro" href="#top">Back to top</a></div>
+</footer>
+<script src="/vendor/gsap.min.js" defer></script>
+<script src="/vendor/ScrollTrigger.min.js" defer></script>
+<script src="/assets/paper.js" defer></script>
+</body>
+</html>
+"""
+
+
+def lines(*parts):
+    """Headline split into masked lines for the rise reveal."""
+    return "".join(f'<span class="line"><span>{p}</span></span>' for p in parts)
+
+
+def section_head(num, label, script, title_lines, body="", hid=None):
+    hid_attr = f' id="{hid}"' if hid else ""
+    body_html = f'<div class="body-measure">{body}</div>' if body else ""
+    return f"""<div class="sec-head">
+  <p class="micro sec-label">{num} <span class="sec-dash" aria-hidden="true"></span> {label}</p>
+  <div class="sec-row">
+    <div><span class="script">{script}</span><h2 class="display"{hid_attr}>{lines(*title_lines)}</h2></div>
+    {body_html}
+  </div>
+</div>"""
+
+
+def page(path, title, current, main):
+    return f"{head(title, path)}\n<div id=\"top\"></div>\n{header(current)}\n<main id=\"main\">\n{main}\n</main>\n{footer()}"
+
+
+# ---------- pages ----------
+
+def home():
+    collage = [
+        # key, desktop x/top/width (% of box), phone x/top/width, classes, parallax, eager
+        ("studio-06", "--x:0%;--t:8%;--w:21%;--px:0%;--pt:0%;--pw:50%", "cap-top-p", "-0.6", True),
+        ("ai-14", "--x:15.5%;--t:0%;--w:10.5%;--px:8%;--pt:69%;--pw:40%", "cap-top-d cap-top-p", "-0.3", False),
+        ("studio-02", "--x:13%;--t:58%;--w:13%;--px:44%;--pt:80%;--pw:44%", "", "0.4", False),
+        ("studio-09", "--x:43%;--t:74%;--w:12%", "d-only", "0.3", False),
+        ("ai-05", "--x:72%;--t:20%;--w:17%;--px:42%;--pt:15%;--pw:50%", "", "-0.4", True),
+        ("ai-06", "--x:86%;--t:7%;--w:13.5%", "d-only cap-top-d", "0.5", False),
+        ("lifestyle-21", "--x:79%;--t:64%;--w:15%", "d-only", "0.2", False),
+    ]
+    figs = "".join(
+        fig(k, f"hero-fig {extra}", style, sizes="(min-width: 768px) 20vw, 48vw", eager=eager, speed=speed, deal=True)
+        for k, style, extra, speed, eager in collage)
+    main = f"""<section class="hero wrap" aria-labelledby="hero-title">
+  <div class="collage">{figs}
+    <div class="hero-copy">
+      <h1 class="display hero-title" id="hero-title">{lines("Fashion and beauty,", "made with a camera", "and with machines.")}</h1>
+      <span class="script hero-script">based in las vegas</span>
+      <p class="micro">AI Creative Director · Art Director · Fashion and Beauty</p>
+    </div>
+  </div>
+</section>
+
+<section class="split wrap" aria-labelledby="intro-title">
+  <div class="split-left">
+    <h2 class="h2" id="intro-title">Not a photographer who <em>also</em> does AI.</h2>
+    {fig("studio-03", "split-small", sizes="(min-width: 768px) 150px, 40vw", speed="0.3")}
+  </div>
+  {fig("ai-09", "split-big", sizes="(min-width: 768px) 30vw, 84vw", speed="-0.2")}
+  <div class="split-right body-measure">
+    <p class="micro">Terry Gates — Las Vegas</p>
+    <p>An art director who directs both. Terry Gates founded Terry Gates Studios in 2010, shot the world's first 360-degree fashion advertising campaign in 2013, and has made campaigns for Vogue, L'Oréal, Saks Fifth Avenue and Bloomingdale's.</p>
+    <p>Generative AI since 2020, including an AI-generated beauty story for the September 2022 issue of Vogue Singapore. One person holds the brief from the first frame to the last, camera or model, so the taste never changes hands.</p>
+    <p class="links"><a class="link" href="/photography/">View photography</a><a class="link" href="/ai-work/">View AI work</a></p>
+  </div>
+</section>
+
+<section class="band wrap" aria-labelledby="photo-title">
+  {section_head("01", "Photography", "through the lens", ["Studio, lifestyle", "and event."],
+                "<p>Fashion, beauty and lifestyle photography, lit and art directed on set.</p>", "photo-title")}
+  <div class="cards3">
+    {fig("studio-04", "card", sizes="(min-width: 768px) 360px, 84vw")}
+    {fig("lifestyle-23", "card", sizes="(min-width: 768px) 360px, 84vw")}
+    {fig("event-01", "card", sizes="(min-width: 768px) 360px, 84vw")}
+  </div>
+  <ul class="card-links">
+    <li><a href="/photography/#studio"><span class="serif"><em>Studio</em> work</span><span aria-hidden="true">→</span></a></li>
+    <li><a href="/photography/#lifestyle"><span class="serif"><em>Lifestyle</em> work</span><span aria-hidden="true">→</span></a></li>
+    <li><a href="/photography/#event"><span class="serif"><em>Event</em> work</span><span aria-hidden="true">→</span></a></li>
+  </ul>
+</section>
+
+<section class="band wrap" aria-labelledby="ai-title">
+  {section_head("02", "AI Work", "since 2020", ["Generative AI,", "art directed", "like a campaign."],
+                "<p>AI-generated video for Wynn Las Vegas social channels since 2023. AI film made with Higgsfield and Seedance.</p>", "ai-title")}
+  <div class="board">
+    {fig("ai-08", "", "--c:1/6;--pc:1/-1", sizes="(min-width: 768px) 40vw, 84vw", speed="-0.2")}
+    {fig("loop-03", "", "--c:7/12;--y:140px;--pc:1/-1")}
+    {fig("ai-12", "", "--c:8/11;--y:40px;--pc:1/5", sizes="(min-width: 768px) 23vw, 56vw", speed="0.3")}
+    {fig("loop-05", "", "--c:2/7;--y:-120px;--pc:2/-1")}
+  </div>
+  <p class="more"><a class="link" href="/ai-work/">All AI work</a></p>
+</section>
+
+<section class="band wrap" aria-labelledby="db-title">
+  {section_head("03", "Series", "an archive", ["Distorted beauty,", "2022 to 2023."],
+                "<p>Generative beauty portraits from the early AI years, kept as numbered plates.</p>", "db-title")}
+  <div class="plates-teaser">
+    {''.join(plate(n) for n in ("01", "07", "11"))}
+  </div>
+  <p class="more"><a class="link" href="/ai-work/#distorted-beauty">See the series</a></p>
+</section>"""
+    return page("/", "Terry Gates — AI Creative Director, Art Director, Fashion and Beauty", "home", main)
+
+
+def plate(num, sizes="(min-width: 768px) 300px, 42vw"):
+    n, key, ref, _, credit = next(p for p in PLATES if p[0] == num)
+    extra = f'<span class="cap-credit">{E(credit)}</span>' if credit else ""
+    fig_html = fig(key, "plate", sizes=sizes)
+    fig_html = fig_html.replace('<figure class="fig plate"',
+                                f'<figure class="fig plate" id="plate-{n}"', 1)
+    head_html = f'<p class="plate-head"><span class="plate-num">{n}</span><span class="micro">Ref. {ref}</span></p>'
+    fig_html = fig_html.replace("<img", head_html + "<img", 1)
+    if extra:
+        fig_html = fig_html.replace("</figcaption>", extra + "</figcaption>", 1)
+    return fig_html
+
+
+def photography():
+    studio = [
+        ("studio-06", "--c:1/6;--pc:1/-1", "(min-width: 768px) 38vw, 84vw", "-0.2"),
+        ("studio-08", "--c:7/11;--y:160px;--pc:2/-1", "(min-width: 768px) 30vw, 70vw", "0.2"),
+        ("studio-02", "--c:11/13;--y:40px;--pc:1/4", "(min-width: 768px) 15vw, 40vw", "0.4"),
+        ("studio-03", "--c:2/5;--y:-40px;--pc:4/-1", "(min-width: 768px) 23vw, 40vw", None),
+        ("studio-09", "--c:6/9;--y:60px;--pc:1/4", "(min-width: 768px) 23vw, 40vw", None),
+        ("studio-10", "--c:9/13;--y:-20px;--pc:2/-1", "(min-width: 768px) 30vw, 70vw", "-0.2"),
+        ("studio-11", "--c:1/6;--pc:1/-1", "(min-width: 768px) 38vw, 84vw", "0.2"),
+        ("studio-04", "--c:7/10;--y:120px;--pc:1/4", "(min-width: 768px) 23vw, 40vw", None),
+        ("studio-05", "--c:10/13;--y:20px;--pc:4/-1", "(min-width: 768px) 23vw, 40vw", None),
+        ("studio-01", "--c:3/6;--y:-20px;--pc:1/4", "(min-width: 768px) 23vw, 40vw", "0.3"),
+        ("studio-12", "--c:8/12;--y:40px;--pc:3/-1", "(min-width: 768px) 30vw, 60vw", None),
+    ]
+    lifestyle = [
+        ("lifestyle-18", "--c:1/9;--pc:1/-1", "(min-width: 768px) 62vw, 90vw", None),
+        ("lifestyle-21", "--c:10/13;--y:120px;--pc:2/-1", "(min-width: 768px) 23vw, 70vw", "0.3"),
+        ("lifestyle-23", "--c:2/5;--y:-20px;--pc:1/4", "(min-width: 768px) 23vw, 40vw", None),
+        ("lifestyle-24", "--c:6/13;--y:80px;--pc:1/-1", "(min-width: 768px) 54vw, 90vw", "-0.15"),
+        ("lifestyle-20", "--c:1/7;--pc:1/-1", "(min-width: 768px) 46vw, 90vw", None),
+        ("lifestyle-26", "--c:8/11;--y:100px;--pc:3/-1", "(min-width: 768px) 23vw, 60vw", "0.2"),
+        ("lifestyle-01", "--c:11/13;--y:20px;--pc:1/3", "(min-width: 768px) 15vw, 30vw", None),
+        ("lifestyle-17", "--c:2/9;--y:-40px;--pc:1/-1", "(min-width: 768px) 54vw, 90vw", None),
+        ("lifestyle-19", "--c:9/13;--y:140px;--pc:2/-1", "(min-width: 768px) 30vw, 80vw", "0.2"),
+        ("lifestyle-22", "--c:1/5;--pc:1/4", "(min-width: 768px) 30vw, 46vw", None),
+        ("lifestyle-27", "--c:6/13;--y:100px;--pc:1/-1", "(min-width: 768px) 54vw, 90vw", "-0.15"),
+        ("lifestyle-28", "--c:2/8;--pc:1/-1", "(min-width: 768px) 46vw, 90vw", None),
+        ("lifestyle-04", "--c:9/13;--y:160px;--pc:2/-1", "(min-width: 768px) 30vw, 80vw", None),
+        ("lifestyle-08", "--c:1/4;--pc:1/4", "(min-width: 768px) 23vw, 46vw", "0.3"),
+        ("lifestyle-12", "--c:5/11;--y:80px;--pc:1/-1", "(min-width: 768px) 46vw, 90vw", None),
+        ("lifestyle-09", "--c:11/13;--y:-40px;--pc:4/-1", "(min-width: 768px) 15vw, 46vw", None),
+        ("lifestyle-06", "--c:2/5;--y:40px;--pc:1/4", "(min-width: 768px) 23vw, 46vw", None),
+        ("lifestyle-10", "--c:6/10;--y:120px;--pc:4/-1", "(min-width: 768px) 30vw, 46vw", "0.2"),
+        ("lifestyle-03", "--c:1/8;--y:40px;--pc:1/-1", "(min-width: 768px) 54vw, 90vw", None),
+        ("lifestyle-05", "--c:9/13;--y:200px;--pc:2/-1", "(min-width: 768px) 30vw, 80vw", None),
+    ]
+
+    def board(items):
+        return "".join(fig(k, "", s, sizes=z, speed=sp) for k, s, z, sp in items)
+
+    main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
+  <p class="vertical display" aria-hidden="true">Studio, lifestyle &amp; event photography.</p>
+  <span class="script">through the lens</span>
+  <h1 class="display" id="page-title">{lines("Photography.", "Studio, lifestyle", "and event.")}</h1>
+  <div class="intro-row">
+    <div class="body-measure"><p>Fashion, beauty and lifestyle photography by Terry Gates, lit and art directed on set. Every piece on this page was made with a camera and is tagged PHOTO. The AI work lives on its own page.</p></div>
+    <ul class="jump micro"><li><a href="#studio">Studio</a></li><li><a href="#lifestyle">Lifestyle</a></li><li><a href="#event">Event</a></li><li><a href="/ai-work/">AI Work →</a></li></ul>
+  </div>
+</section>
+
+<section class="band wrap" aria-labelledby="studio">
+  {section_head("01", "Photography", "on set", ["Studio."], "<p>Fashion and beauty portraits made in the studio.</p>", "studio")}
+  <div class="board">{board(studio)}</div>
+</section>
+
+<section class="band wrap" aria-labelledby="lifestyle">
+  {section_head("02", "Photography", "on location", ["Lifestyle."], "<p>Evening, pool and nightlife stories shot on location.</p>", "lifestyle")}
+  <div class="board">{board(lifestyle)}</div>
+</section>
+
+<section class="band wrap" aria-labelledby="event">
+  {section_head("03", "Photography", "after dark", ["Event."], "", "event")}
+  <div class="event-row">
+    {fig("event-01", "event-fig", sizes="(min-width: 768px) 40vw, 84vw", speed="-0.2")}
+    <div class="body-measure"><p>Performers and guests, photographed live.</p>
+    <p class="links"><a class="link" href="/ai-work/">Next: AI Work</a></p></div>
+  </div>
+</section>"""
+    return page("/photography/", "Photography — Terry Gates", "photography", main)
+
+
+CREDITS_AI = [
+    ("2023–", "AI-generated video for Wynn Las Vegas social channels"),
+    ("2024", "Billboard ads for Casa Playa, Awakening and Revelry, in Las Vegas and at Allegiant Stadium"),
+    ("2023", "AI work shown in Vogue Singapore's Metaverse for the “From Blockchain to Love Chain” campaign"),
+    ("2023", "AI Art-Tech Editor at Red-Eye Meta-zine"),
+    ("2023", "Lead Artist for Gorjs, a beauty DAO"),
+    ("2022", "AI-generated beauty story for the September issue of Vogue Singapore"),
+    ("2022", "Artwork for virtual influencer Lil Miquela's single “Masterpiece”"),
+    ("2021", "360-degree experience as the centerpiece of the Vogue Singapore launch"),
+    ("2020", "3D character for NYX Cosmetics, a L'Oréal brand"),
+    ("2020", "Vogue's first virtual style influencer, for Vogue Australia with Bulgari"),
+]
+
+
+def credit_list(rows):
+    return "<ol class=\"credits\">" + "".join(
+        f'<li><span class="credit-year">{y}</span><span class="credit-text">{E(t)}</span></li>' for y, t in rows) + "</ol>"
+
+
+def ai_work():
+    stills = [
+        ("ai-05", "--c:1/6;--pc:1/-1", "(min-width: 768px) 38vw, 84vw", "-0.2"),
+        ("ai-06", "--c:7/10;--y:140px;--pc:1/4", "(min-width: 768px) 23vw, 44vw", "0.3"),
+        ("ai-14", "--c:10/13;--y:20px;--pc:4/-1", "(min-width: 768px) 23vw, 44vw", None),
+        ("ai-13", "--c:2/10;--pc:1/-1", "(min-width: 768px) 62vw, 90vw", None),
+        ("ai-01", "--c:10/13;--y:180px;--pc:2/-1", "(min-width: 768px) 23vw, 70vw", "0.2"),
+        ("ai-02", "--c:1/5;--pc:1/4", "(min-width: 768px) 30vw, 44vw", None),
+        ("ai-11", "--c:6/11;--y:100px;--pc:4/-1", "(min-width: 768px) 38vw, 44vw", "-0.15"),
+        ("ai-07", "--c:11/13;--y:-30px;--pc:1/4", "(min-width: 768px) 15vw, 44vw", None),
+        ("ai-12", "--c:2/6;--y:-20px;--pc:4/-1", "(min-width: 768px) 30vw, 44vw", None),
+        ("ai-09", "--c:7/12;--y:120px;--pc:1/-1", "(min-width: 768px) 38vw, 84vw", "0.2"),
+        ("ai-03", "--c:1/4;--pc:1/4", "(min-width: 768px) 23vw, 44vw", None),
+        ("ai-10", "--c:5/8;--y:80px;--pc:4/-1", "(min-width: 768px) 23vw, 44vw", "0.3"),
+        ("ai-08", "--c:9/13;--y:-20px;--pc:2/-1", "(min-width: 768px) 30vw, 70vw", None),
+        ("ai-04", "--c:2/5;--y:40px;--pc:1/4", "(min-width: 768px) 23vw, 44vw", None),
+        ("ai-15", "--c:7/10;--y:140px;--pc:4/-1", "(min-width: 768px) 23vw, 44vw", "0.2"),
+    ]
+    loops = [
+        ("loop-03", "--c:1/6;--pc:1/-1"),
+        ("loop-01", "--c:8/12;--y:160px;--pc:2/-1"),
+        ("loop-04", "--c:2/6;--y:40px;--pc:1/6"),
+        ("loop-05", "--c:7/12;--y:180px;--pc:1/-1"),
+        ("loop-02", "--c:1/5;--y:20px;--pc:2/-1"),
+        ("loop-06", "--c:6/11;--y:120px;--pc:1/6"),
+        ("loop-07", "--c:9/13;--y:-60px;--pc:2/-1"),
+    ]
+    board = "".join(fig(k, "", s, sizes=z, speed=sp) for k, s, z, sp in stills)
+    loop_board = "".join(fig(k, "", s) for k, s in loops)
+    index = "".join(
+        f'<li><a href="#plate-{n}"><span class="plate-num">{n}</span><span>{ref}</span><span>2022–23</span></a></li>'
+        for n, _, ref, _, _ in PLATES)
+    feature = "".join(plate(n, "(min-width: 768px) 34vw, 84vw") for n in ("01", "07"))
+    rest = "".join(plate(n) for n, *_ in PLATES if n not in ("01", "07"))
+    main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
+  <p class="vertical display" aria-hidden="true">Generative imagery &amp; film.</p>
+  <span class="script">since 2020</span>
+  <h1 class="display" id="page-title">{lines("AI Work.", "Art directed", "like a campaign.")}</h1>
+  <div class="intro-row">
+    <div class="body-measure"><p>Generative AI since 2020, briefed and judged the way a campaign is: the casting, the styling, the light and the edit. Every piece on this page was made with AI and is tagged AI. The photography lives on its own page.</p></div>
+    <ul class="jump micro"><li><a href="#stills">Stills</a></li><li><a href="#motion">Motion</a></li><li><a href="#credits">Credits</a></li><li><a href="#distorted-beauty">Distorted Beauty</a></li><li><a href="/photography/">Photography →</a></li></ul>
+  </div>
+</section>
+
+<section class="band wrap ai-zone" aria-labelledby="stills">
+  {section_head("01", "AI Work", "fashion stories", ["Stills."], "<p>Fashion editorials made with generative AI: real clothes logic, impossible places.</p>", "stills")}
+  <div class="board">{board}</div>
+</section>
+
+<section class="band wrap ai-zone" aria-labelledby="motion">
+  {section_head("02", "AI Work", "short loops", ["Motion."], "<p>AI film made with Higgsfield and Seedance. Muted loops; they play only while on screen.</p>", "motion")}
+  <div class="board board--loops">{loop_board}</div>
+</section>
+
+<section class="band wrap" aria-labelledby="credits">
+  <div class="credits-wrap">
+    <div>
+      <span class="script">selected credits</span>
+      <h2 class="h2" id="credits">AI, 3D and 360 <em>credits.</em></h2>
+      <div class="body-measure"><p>From Terry Gates's résumé. Earlier photography credits are on the <a class="inline" href="/about/#timeline">About page</a>.</p></div>
+    </div>
+    {credit_list(CREDITS_AI)}
+  </div>
+</section>
+
+<section class="band wrap db" aria-labelledby="distorted-beauty">
+  {section_head("03", "Series", "an archive", ["Distorted beauty,", "2022 to 2023."],
+                "<p>Generative beauty portraits from 2022 and 2023, kept as numbered plates with their archive references. Shown at their original small size.</p>", "distorted-beauty")}
+  <div class="db-grid">
+    <nav class="db-index" aria-label="Plates"><p class="micro">Plate directory (01–12)</p><ol>{index}</ol></nav>
+    <div class="db-plates">
+      <div class="db-feature">{feature}</div>
+      <div class="db-mats">{rest}</div>
+    </div>
+  </div>
+</section>"""
+    return page("/ai-work/", "AI Work — Terry Gates", "ai-work", main)
+
+
+CREDITS_ALL = [
+    ("2024", "Billboard ads for Casa Playa, Awakening and Revelry, in Las Vegas and at Allegiant Stadium"),
+    ("2023–", "Content creator at Wynn Las Vegas: AI-generated video for its social channels"),
+    ("2023", "AI work shown in Vogue Singapore's Metaverse for the “From Blockchain to Love Chain” campaign"),
+    ("2023", "AI Art-Tech Editor at Red-Eye Meta-zine"),
+    ("2023", "Lead Artist for Gorjs, a beauty DAO"),
+    ("2022", "AI-generated beauty story for the September issue of Vogue Singapore"),
+    ("2022", "Artwork for virtual influencer Lil Miquela's single “Masterpiece”"),
+    ("2021", "360-degree experience as the centerpiece of the Vogue Singapore launch"),
+    ("2020", "3D character for NYX Cosmetics, a L'Oréal brand"),
+    ("2020", "Vogue's first virtual style influencer, for Vogue Australia with Bulgari"),
+    ("2020", "Started working in generative AI"),
+    ("2015–18", "360 campaigns for L'Oréal, Saks Fifth Avenue, Madame Figaro and Bloomingdale's"),
+    ("2014", "Sass & Bide campaign"),
+    ("2013", "Shot the world's first 360-degree fashion advertising campaign"),
+    ("2010", "Founded Terry Gates Studios"),
+]
+CLIENTS = ["Vogue", "L'Oréal", "Saks Fifth Avenue", "Bloomingdale's", "Vogue Australia", "Vogue China",
+           "Vogue Portugal", "Vogue Singapore", "Madame Figaro", "Harper's Bazaar Spain", "Glamour France",
+           "Marie Claire France", "Sass & Bide", "NYX Cosmetics"]
+
+
+def about():
+    clients = "".join(f"<li>{E(c)}</li>" for c in CLIENTS)
+    main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
+  <span class="script">about</span>
+  <h1 class="display" id="page-title">{lines("Terry Gates.", "One eye, two", "ways of making.")}</h1>
+</section>
+
+<section class="split wrap" aria-labelledby="bio-title">
+  <div class="split-left">
+    <h2 class="h2" id="bio-title">An art director who <em>directs</em> both.</h2>
+    <p class="micro">AI Creative Director · Art Director · Fashion and Beauty</p>
+    {fig("ai-06", "split-small", sizes="(min-width: 768px) 150px, 40vw")}
+  </div>
+  {fig("studio-11", "split-big", sizes="(min-width: 768px) 30vw, 84vw", speed="-0.2")}
+  <div class="split-right body-measure">
+    <p>A photographer who also does AI hands you pictures. An art director who directs both hands you a campaign that holds together, and keeps the two apart, so you always know what you are looking at.</p>
+    <p>Terry Gates founded Terry Gates Studios in 2010 and shot the world's first 360-degree fashion advertising campaign in 2013. Campaigns followed for Vogue, L'Oréal, Saks Fifth Avenue and Bloomingdale's, and 360 campaigns for L'Oréal, Saks Fifth Avenue, Madame Figaro and Bloomingdale's from 2015 to 2018.</p>
+    <p>Generative AI since 2020: an AI-generated beauty story for the September 2022 issue of Vogue Singapore, artwork for Lil Miquela's single “Masterpiece”, and, since 2023, AI-generated video for Wynn Las Vegas social channels. AI film with Higgsfield and Seedance.</p>
+    <p>Based in Las Vegas. Open to relocation to Los Angeles or New York, and to remote work.</p>
+  </div>
+</section>
+
+<section class="band wrap" aria-labelledby="timeline">
+  <div class="credits-wrap">
+    <div>
+      <span class="script">since 2010</span>
+      <h2 class="h2" id="timeline">Credits, <em>in order.</em></h2>
+    </div>
+    {credit_list(CREDITS_ALL)}
+  </div>
+</section>
+
+<section class="band wrap" aria-labelledby="clients-title">
+  <div class="clients">
+    <span class="script">selected clients</span>
+    <h2 class="h2" id="clients-title">Clients <em>include</em></h2>
+    <ul class="client-list">{clients}</ul>
+  </div>
+</section>
+
+<section class="band wrap contact" aria-labelledby="contact">
+  <div class="contact-card">
+    <span class="script">say hello</span>
+    <h2 class="h2" id="contact">Direct <em>inquiries.</em></h2>
+    <p class="micro">Las Vegas · open to Los Angeles, New York and remote</p>
+    <ul class="contact-list">
+      <li>Email [contact email]</li>
+      <li><a href="https://www.instagram.com/terrygates/" rel="noopener">Instagram @terrygates</a></li>
+    </ul>
+  </div>
+  {fig("lifestyle-20", "contact-fig", sizes="(min-width: 768px) 40vw, 84vw", speed="-0.15")}
+</section>"""
+    return page("/about/", "About and Contact — Terry Gates", "about", main)
+
+
+def main():
+    pages = {"index.html": home(), "photography/index.html": photography(),
+             "ai-work/index.html": ai_work(), "about/index.html": about()}
+    for rel, text in pages.items():
+        out = ROOT / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        print("wrote", rel, len(text), "bytes")
+
+
+if __name__ == "__main__":
+    main()

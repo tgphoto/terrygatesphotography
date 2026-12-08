@@ -1,51 +1,117 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Terry Gates</title>
-  <link rel="icon" href="favicon.svg">
-  <link rel="stylesheet" href="css/site.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terry Gates — AI Creative Director, Art Director, Fashion and Beauty</title>
+<meta name="description" content="Terry Gates, AI creative director, art director and fashion and beauty photographer in Las Vegas. Photography and generative AI work, kept in separate sections.">
+<link rel="canonical" href="https://terrygatesphotography.com/">
+<link rel="icon" href="/favicon.svg">
+<script>(function(){var q=new URLSearchParams(location.search),r=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!q.has('static')&&!r){var d=document.documentElement;d.classList.add('motion');setTimeout(function(){if(!d.classList.contains('motion-ready'))d.classList.remove('motion')},2500)}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Libre+Franklin&family=Monsieur+La+Doulaise&family=Open+Sans:wght@300;400&display=swap">
+<link rel="stylesheet" href="/assets/paper.css">
 </head>
-<body data-page="home">
-  <a class="skip" href="#bio">Skip to about</a>
-  <header class="top">
-    <a class="top-name" href="#hero">Terry Gates</a>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu">
-      <span class="when-closed">Menu</span>
-      <span class="when-open">Close</span>
-    </button>
-    <nav class="top-nav" id="site-menu" aria-label="Sections"></nav>
-  </header>
-  <main>
-    <section class="hero" id="hero">
-      <div class="hero-frame">
-        <img
-          class="hero-img"
-          src="photos/studio-06.jpg"
-          alt="Model seated in a red suit"
-          width="1039"
-          height="1296"
-        >
-        <div class="hero-veil" aria-hidden="true"></div>
-        <div class="hero-copy">
-          <h1>Terry Gates</h1>
-          <p>Photography</p>
-        </div>
-      </div>
-    </section>
-    <section class="bio" id="bio">
-      <p class="eyebrow">About</p>
-      <p class="bio-text"></p>
-      <p class="bio-links"></p>
-    </section>
-    <section class="clients" id="clients"></section>
-    <div id="galleries"></div>
-    <section class="contact" id="contact"></section>
-  </main>
-  <script src="vendor/gsap.min.js"></script>
-  <script src="vendor/ScrollTrigger.min.js"></script>
-  <script src="vendor/lenis.min.js"></script>
-  <script src="js/site.js"></script>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="top"></div>
+<header class="site-header">
+  <a class="wordmark" href="/">terry gates</a>
+  <nav class="nav" aria-label="Main"><ul><li><a href="/photography/">Photography</a></li><li><a href="/ai-work/">AI Work</a></li><li><a href="/ai-work/#distorted-beauty">Distorted Beauty</a></li><li><a href="/about/">About</a></li><li><a href="/about/#contact">Contact</a></li></ul></nav>
+</header>
+<main id="main">
+<section class="hero wrap" aria-labelledby="hero-title">
+  <div class="collage"><figure class="fig hero-fig cap-top-p" style="--x:0%;--t:8%;--w:21%;--px:0%;--pt:0%;--pw:50%" data-speed="-0.6" data-deal><img src="/photos/studio-06.jpg" srcset="/media/web/studio-06-480.jpg 480w, /photos/studio-06.jpg 1039w" sizes="(min-width: 768px) 20vw, 48vw" width="1039" height="1296" alt="Model in a red suit and red platform sandals seated on a black block" loading="eager" fetchpriority="high" decoding="async"><figcaption class="cap"><span class="cap-tag">PHOTO</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Studio — Seated in red suit</span></figcaption></figure><figure class="fig hero-fig cap-top-d cap-top-p" style="--x:15.5%;--t:0%;--w:10.5%;--px:8%;--pt:69%;--pw:40%" data-speed="-0.3" data-deal><img src="/media/ai/ai-14.jpg" srcset="/media/web/ai-14-480.jpg 480w, /media/ai/ai-14.jpg 880w" sizes="(min-width: 768px) 20vw, 48vw" width="880" height="1168" alt="AI image: teal crystal-trim mini on the rim of a skate bowl" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Teal knit, skate bowl</span></figcaption></figure><figure class="fig hero-fig " style="--x:13%;--t:58%;--w:13%;--px:44%;--pt:80%;--pw:44%" data-speed="0.4" data-deal><img src="/photos/studio-02.jpg" srcset="/media/web/studio-02-480.jpg 480w, /photos/studio-02.jpg 646w" sizes="(min-width: 768px) 20vw, 48vw" width="646" height="646" alt="Black-and-white close-up of a model&#x27;s neck and jaw, head tipped back" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">PHOTO</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Studio — Neck and ear profile</span></figcaption></figure><figure class="fig hero-fig d-only" style="--x:43%;--t:74%;--w:12%" data-speed="0.3" data-deal><img src="/photos/studio-09.jpg" srcset="/media/web/studio-09-480.jpg 480w, /photos/studio-09.jpg 960w" sizes="(min-width: 768px) 20vw, 48vw" width="960" height="1329" alt="Beauty close-up of a smoky plum eye and glossy lips" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">PHOTO</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Studio — Eye and lip close-up</span></figcaption></figure><figure class="fig hero-fig " style="--x:72%;--t:20%;--w:17%;--px:42%;--pt:15%;--pw:50%" data-speed="-0.4" data-deal><img src="/media/web/ai-05-960.jpg" srcset="/media/web/ai-05-480.jpg 480w, /media/web/ai-05-960.jpg 960w, /media/ai/ai-05.jpg 1207w" sizes="(min-width: 768px) 20vw, 48vw" width="1207" height="1600" alt="AI image: ivory couture gown in a drained algae-green pool under a giant cobweb" loading="eager" fetchpriority="high" decoding="async"><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Ivory gown, drained pool</span></figcaption></figure><figure class="fig hero-fig d-only cap-top-d" style="--x:86%;--t:7%;--w:13.5%" data-speed="0.5" data-deal><img src="/media/ai/ai-06.jpg" srcset="/media/web/ai-06-480.jpg 480w, /media/ai/ai-06.jpg 880w" sizes="(min-width: 768px) 20vw, 48vw" width="880" height="1168" alt="AI image: black-and-white trench-coat editorial, a courier hands over a glowing moon" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Trench coat, glowing moon</span></figcaption></figure><figure class="fig hero-fig d-only" style="--x:79%;--t:64%;--w:15%" data-speed="0.2" data-deal><img src="/media/web/lifestyle-21-960.jpg" srcset="/media/web/lifestyle-21-480.jpg 480w, /media/web/lifestyle-21-960.jpg 960w, /photos/lifestyle-21.jpg 1072w" sizes="(min-width: 768px) 20vw, 48vw" width="1072" height="1334" alt="Woman in a crystal-beaded gown and long gloves in soft backlight" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">PHOTO</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Lifestyle — Crystal gown, backlight</span></figcaption></figure>
+    <div class="hero-copy">
+      <h1 class="display hero-title" id="hero-title"><span class="line"><span>Fashion and beauty,</span></span><span class="line"><span>made with a camera</span></span><span class="line"><span>and with machines.</span></span></h1>
+      <span class="script hero-script">based in las vegas</span>
+      <p class="micro">AI Creative Director · Art Director · Fashion and Beauty</p>
+    </div>
+  </div>
+</section>
+
+<section class="split wrap" aria-labelledby="intro-title">
+  <div class="split-left">
+    <h2 class="h2" id="intro-title">Not a photographer who <em>also</em> does AI.</h2>
+    <figure class="fig split-small" data-speed="0.3"><img src="/photos/studio-03.jpg" srcset="/media/web/studio-03-480.jpg 480w, /photos/studio-03.jpg 1028w" sizes="(min-width: 768px) 150px, 40vw" width="1028" height="1331" alt="Model in a white head wrap and clear sunglasses, hands on her cheeks, in a woven jacket" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">PHOTO</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Studio — Bandage wrap, clear sunglasses</span></figcaption></figure>
+  </div>
+  <figure class="fig split-big" data-speed="-0.2"><img src="/media/web/ai-09-960.jpg" srcset="/media/web/ai-09-480.jpg 480w, /media/web/ai-09-960.jpg 960w, /media/ai/ai-09.jpg 1207w" sizes="(min-width: 768px) 30vw, 84vw" width="1207" height="1600" alt="AI image: ivory tuxedo coat before a frozen tidal wave on scaffolding" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Ivory tuxedo, frozen wave</span></figcaption></figure>
+  <div class="split-right body-measure">
+    <p class="micro">Terry Gates — Las Vegas</p>
+    <p>An art director who directs both. Terry Gates founded Terry Gates Studios in 2010, shot the world's first 360-degree fashion advertising campaign in 2013, and has made campaigns for Vogue, L'Oréal, Saks Fifth Avenue and Bloomingdale's.</p>
+    <p>Generative AI since 2020, including an AI-generated beauty story for the September 2022 issue of Vogue Singapore. One person holds the brief from the first frame to the last, camera or model, so the taste never changes hands.</p>
+    <p class="links"><a class="link" href="/photography/">View photography</a><a class="link" href="/ai-work/">View AI work</a></p>
+  </div>
+</section>
+
+<section class="band wrap" aria-labelledby="photo-title">
+  <div class="sec-head">
+  <p class="micro sec-label">01 <span class="sec-dash" aria-hidden="true"></span> Photography</p>
+  <div class="sec-row">
+    <div><span class="script">through the lens</span><h2 class="display" id="photo-title"><span class="line"><span>Studio, lifestyle</span></span><span class="line"><span>and event.</span></span></h2></div>
+    <div class="body-measure"><p>Fashion, beauty and lifestyle photography, lit and art directed on set.</p></div>
+  </div>
+</div>
+  <div class="cards3">
+    <figure class="fig card"><img src="/photos/studio-04.jpg" srcset="/media/web/studio-04-480.jpg 480w, /photos/studio-04.jpg 1043w" sizes="(min-width: 768px) 360px, 84vw" width="1043" height="1296" alt="Model mid-stride in tan trousers and a fur vest, holding a yellow bag, grey backdrop" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">PHOTO</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Studio — Tan knit and fur</span></figcaption></figure>
+    <figure class="fig card"><img src="/media/web/lifestyle-23-960.jpg" srcset="/media/web/lifestyle-23-480.jpg 480w, /media/web/lifestyle-23-960.jpg 960w, /photos/lifestyle-23.jpg 1068w" sizes="(min-width: 768px) 360px, 84vw" width="1068" height="1334" alt="Dancer in a feathered crystal costume against a bright window" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">PHOTO</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Lifestyle — Feathers and flare</span></figcaption></figure>
+    <figure class="fig card"><img src="/photos/event-01.jpg" srcset="/media/web/event-01-480.jpg 480w, /photos/event-01.jpg 656w" sizes="(min-width: 768px) 360px, 84vw" width="656" height="645" alt="Black-and-white photo of a performer in a jeweled headdress at a night event" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">PHOTO</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Event — Fire performer</span></figcaption></figure>
+  </div>
+  <ul class="card-links">
+    <li><a href="/photography/#studio"><span class="serif"><em>Studio</em> work</span><span aria-hidden="true">→</span></a></li>
+    <li><a href="/photography/#lifestyle"><span class="serif"><em>Lifestyle</em> work</span><span aria-hidden="true">→</span></a></li>
+    <li><a href="/photography/#event"><span class="serif"><em>Event</em> work</span><span aria-hidden="true">→</span></a></li>
+  </ul>
+</section>
+
+<section class="band wrap" aria-labelledby="ai-title">
+  <div class="sec-head">
+  <p class="micro sec-label">02 <span class="sec-dash" aria-hidden="true"></span> AI Work</p>
+  <div class="sec-row">
+    <div><span class="script">since 2020</span><h2 class="display" id="ai-title"><span class="line"><span>Generative AI,</span></span><span class="line"><span>art directed</span></span><span class="line"><span>like a campaign.</span></span></h2></div>
+    <div class="body-measure"><p>AI-generated video for Wynn Las Vegas social channels since 2023. AI film made with Higgsfield and Seedance.</p></div>
+  </div>
+</div>
+  <div class="board">
+    <figure class="fig " style="--c:1/6;--pc:1/-1" data-speed="-0.2"><img src="/media/ai/ai-08.jpg" srcset="/media/web/ai-08-480.jpg 480w, /media/ai/ai-08.jpg 880w" sizes="(min-width: 768px) 40vw, 84vw" width="880" height="1168" alt="AI image: older model in a leather trench in a steamy bathhouse" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Leather trench, bathhouse</span></figcaption></figure>
+    <figure class="fig fig--loop " style="--c:7/12;--y:140px;--pc:1/-1"><div class="loop-frame"><video class="loop" muted loop playsinline preload="none" poster="/media/loops/loop-03.jpg" width="640" height="360" aria-label="AI video loop: couture bridal scene under a sculpted rose arch"><source src="/media/loops/loop-03.mp4" type="video/mp4"></video></div><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Loop — Rose arch</span><span class="cap-loop"><i class="loop-dot" aria-hidden="true"></i>Loop</span></figcaption></figure>
+    <figure class="fig " style="--c:8/11;--y:40px;--pc:1/5" data-speed="0.3"><img src="/media/web/ai-12-960.jpg" srcset="/media/web/ai-12-480.jpg 480w, /media/web/ai-12-960.jpg 960w, /media/ai/ai-12.jpg 1207w" sizes="(min-width: 768px) 23vw, 56vw" width="1207" height="1600" alt="AI image: woman in a bouclé jacket toasting a marshmallow as a wood chipper sprays cash" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Bouclé jacket, wood chipper</span></figcaption></figure>
+    <figure class="fig fig--loop " style="--c:2/7;--y:-120px;--pc:2/-1"><div class="loop-frame"><video class="loop" muted loop playsinline preload="none" poster="/media/loops/loop-05.jpg" width="640" height="368" aria-label="AI video loop: night street close-up with neon bokeh"><source src="/media/loops/loop-05.mp4" type="video/mp4"></video></div><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Loop — Neon street</span><span class="cap-loop"><i class="loop-dot" aria-hidden="true"></i>Loop</span></figcaption></figure>
+  </div>
+  <p class="more"><a class="link" href="/ai-work/">All AI work</a></p>
+</section>
+
+<section class="band wrap" aria-labelledby="db-title">
+  <div class="sec-head">
+  <p class="micro sec-label">03 <span class="sec-dash" aria-hidden="true"></span> Series</p>
+  <div class="sec-row">
+    <div><span class="script">an archive</span><h2 class="display" id="db-title"><span class="line"><span>Distorted beauty,</span></span><span class="line"><span>2022 to 2023.</span></span></h2></div>
+    <div class="body-measure"><p>Generative beauty portraits from the early AI years, kept as numbered plates.</p></div>
+  </div>
+</div>
+  <div class="plates-teaser">
+    <figure class="fig plate" id="plate-01"><p class="plate-head"><span class="plate-num">01</span><span class="micro">Ref. TG-RO-014</span></p><img src="/media/distorted/plate-01.jpg" srcset="/media/web/plate-01-480.jpg 480w, /media/distorted/plate-01.jpg 833w" sizes="(min-width: 768px) 300px, 42vw" width="833" height="1000" alt="AI image, Distorted Beauty plate 01: pink sculpted shapes split the face, a lip where the eye should be" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Plate 01</span><span class="cap-year">2022–23</span></figcaption></figure><figure class="fig plate" id="plate-07"><p class="plate-head"><span class="plate-num">07</span><span class="micro">Ref. TG-RO-015</span></p><img src="/media/distorted/plate-09.jpg" srcset="/media/web/plate-09-480.jpg 480w, /media/distorted/plate-09.jpg 833w" sizes="(min-width: 768px) 300px, 42vw" width="833" height="1000" alt="AI image, Distorted Beauty plate 07: glitter spheres orbit the head like planets" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Plate 07</span><span class="cap-year">2022–23</span></figcaption></figure><figure class="fig plate" id="plate-11"><p class="plate-head"><span class="plate-num">11</span><span class="micro">Ref. EME-TG-095</span></p><img src="/media/distorted/plate-13.jpg" srcset="/media/web/plate-13-480.jpg 480w, /media/distorted/plate-13.jpg 768w" sizes="(min-width: 768px) 300px, 42vw" width="768" height="960" alt="AI image, Distorted Beauty plate 11: maximalist headdress of feathers, flowers and beads" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Plate 11</span><span class="cap-year">2022–23</span><span class="cap-credit">with Emerson</span></figcaption></figure>
+  </div>
+  <p class="more"><a class="link" href="/ai-work/#distorted-beauty">See the series</a></p>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap foot-grid">
+    <div>
+      <a class="wordmark wordmark--small" href="/">terry gates</a>
+      <ul class="foot-thumbs"><li><figure class="fig fig--thumb"><img src="/photos/studio-06.jpg" srcset="/media/web/studio-06-480.jpg 480w, /photos/studio-06.jpg 1039w" sizes="(min-width: 768px) 120px, 18vw" width="1039" height="1296" alt="Model in a red suit and red platform sandals seated on a black block" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">PHOTO</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Studio — Seated in red suit</span></figcaption></figure></li><li><figure class="fig fig--thumb"><img src="/media/web/ai-05-960.jpg" srcset="/media/web/ai-05-480.jpg 480w, /media/web/ai-05-960.jpg 960w, /media/ai/ai-05.jpg 1207w" sizes="(min-width: 768px) 120px, 18vw" width="1207" height="1600" alt="AI image: ivory couture gown in a drained algae-green pool under a giant cobweb" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Ivory gown, drained pool</span></figcaption></figure></li><li><figure class="fig fig--thumb"><img src="/photos/studio-02.jpg" srcset="/media/web/studio-02-480.jpg 480w, /photos/studio-02.jpg 646w" sizes="(min-width: 768px) 120px, 18vw" width="646" height="646" alt="Black-and-white close-up of a model&#x27;s neck and jaw, head tipped back" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">PHOTO</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Studio — Neck and ear profile</span></figcaption></figure></li><li><figure class="fig fig--thumb"><img src="/media/ai/ai-14.jpg" srcset="/media/web/ai-14-480.jpg 480w, /media/ai/ai-14.jpg 880w" sizes="(min-width: 768px) 120px, 18vw" width="880" height="1168" alt="AI image: teal crystal-trim mini on the rim of a skate bowl" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Teal knit, skate bowl</span></figcaption></figure></li><li><figure class="fig fig--thumb"><img src="/media/distorted/plate-09.jpg" srcset="/media/web/plate-09-480.jpg 480w, /media/distorted/plate-09.jpg 833w" sizes="(min-width: 768px) 120px, 18vw" width="833" height="1000" alt="AI image, Distorted Beauty plate 07: glitter spheres orbit the head like planets" loading="lazy" decoding="async"><figcaption class="cap"><span class="cap-tag">AI</span><span class="cap-rule" aria-hidden="true"></span><span class="cap-title">Plate 07</span><span class="cap-year">2022–23</span></figcaption></figure></li></ul>
+    </div>
+    <div class="foot-text">
+      <p class="micro">AI Creative Director · Art Director · Fashion and Beauty</p>
+      <p>Based in Las Vegas. Open to relocation to Los Angeles or New York, and to remote work.</p>
+      <p><a class="link" href="https://www.instagram.com/terrygates/" rel="noopener">Instagram @terrygates</a><br>Email [contact email]</p>
+    </div>
+  </div>
+  <div class="wrap foot-rule"><p class="micro">© Terry Gates</p><a class="micro" href="#top">Back to top</a></div>
+</footer>
+<script src="/vendor/gsap.min.js" defer></script>
+<script src="/vendor/ScrollTrigger.min.js" defer></script>
+<script src="/assets/paper.js" defer></script>
 </body>
 </html>
