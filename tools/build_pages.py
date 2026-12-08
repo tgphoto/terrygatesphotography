@@ -121,13 +121,18 @@ for num, title in OLDER:
                              f"Older AI art, 2022 to 2023: {title.lower()}", None)
 
 # Later AI pieces shown after the older art, each with its credit line. AI Work page only.
-# boots-bw was delivered too but is the same image as older-09, so it is not shown twice.
 ARCHIVE_EXTRA = [
     ("lace-bw", "AI work", "Lace in black and white",
      "AI image, black and white: woman in black lace lingerie, hands on her hips, under clouds"),
     ("n11-ste-tg2-044", "AI collaboration with Steven Lyon, 2023", "Portrait by a tall window",
      "AI image, black and white: topless woman with slicked-back hair standing by a tall window"),
 ]
+# Gates's picks (Dec 8): boots-bw, the full-resolution original of older-09, takes older-09's spot;
+# older-10 leaves the grid because it is the ai-pool slot's still.
+GRID_SWAP = {"older-09": "boots-bw"}
+GRID_DROP = {"older-10"}
+MEDIA["boots-bw"] = ("media/older/boots-bw.jpg", AI, "AI work — Figure, arms raised",
+                     "AI image, black and white: nude woman with long wavy hair, arms raised, in tall black boots on a block", None)
 for key, credit, title, alt in ARCHIVE_EXTRA:
     MEDIA[key] = (f"media/older/{key}.jpg", AI, f"{credit} — {title}", alt, None)
 
@@ -559,7 +564,8 @@ def ai_work():
     featured = ("plate-01", "plate-09")
     feature = "".join(plate(k, "(min-width: 768px) 34vw, 84vw") for k in featured)
     rest = "".join(plate(k) for _, k, *_ in PLATES if k not in featured)
-    older_keys = [f"older-{n}" for n, _ in OLDER] + [k for k, *_ in ARCHIVE_EXTRA]
+    older_keys = [GRID_SWAP.get(f"older-{n}", f"older-{n}") for n, _ in OLDER if f"older-{n}" not in GRID_DROP]
+    older_keys += [k for k, *_ in ARCHIVE_EXTRA]
     older = "".join(fig(k, "older-fig", sizes="(min-width: 768px) 24vw, 44vw") for k in older_keys)
     main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
   <p class="vertical display" aria-hidden="true">Generative imagery &amp; film.</p>
