@@ -432,6 +432,36 @@ def contact_checks(browser):
     return bool(probs)
 
 
+HOLD_STATE = """f => { const v = f.querySelector('video'); const b = f.querySelector('.loop-toggle');
+  return {t: v.currentTime, d: v.duration, ended: v.ended, paused: v.paused, opacity: getComputedStyle(v).opacity,
+          button: !!b && b.checkVisibility()}; }"""
+
+
+def slot_hold_case(browser, w, slot_id):
+    """A clip plays once and holds its last frame; once fully off screen it rewinds and plays again on return."""
+    ctx = browser.new_context(viewport={"width": w, "height": 900 if w > 600 else 844})
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(BASE + PAGE_PATH[next(s["page"] for s in SLOTS if s["id"] == slot_id)], wait_until="load")
+    sel = f'[data-slot="{slot_id}"]'
+    page.eval_on_selector(sel, "f => f.scrollIntoView({block: 'center'})")
+    page.wait_for_function(f"(() => {{ const v = document.querySelector('{sel} video'); return v && v.ended; }})()", timeout=15000)
+    page.wait_for_timeout(1000)
+    held = page.eval_on_selector(sel, HOLD_STATE)
+    page.eval_on_selector(sel, "f => window.scrollTo(0, f.getBoundingClientRect().bottom + scrollY + innerHeight)")
+    page.wait_for_timeout(800)
+    away = page.eval_on_selector(sel, HOLD_STATE)
+    page.eval_on_selector(sel, "f => f.scrollIntoView({block: 'center'})")
+    page.wait_for_timeout(1500)
+    back = page.eval_on_selector(sel, HOLD_STATE)
+    ctx.close()
+    ok = (held["ended"] and held["paused"] and held["t"] >= held["d"] - 0.1 and held["opacity"] == "1" and not held["button"]
+          and away["t"] == 0 and not away["ended"] and back["button"] and not back["paused"] and 0 < back["t"] < 2.5 and not errors)
+    return ok, (f"{slot_id} plays once and holds its last frame at {w}: held t={held['t']:.2f}/{held['d']:.2f} opacity={held['opacity']} "
+                f"button={held['button']}; away t={away['t']}; back t={back['t']:.2f} playing={not back['paused']} button={back['button']} errors={len(errors)}")
+
+
 def slot_checks(browser):
     failures = 0
     slow = "Object.defineProperty(navigator, 'connection', {value: {saveData: %s, effectiveType: '%s'}});"
@@ -471,6 +501,8 @@ def slot_checks(browser):
     ok = b["requested"] and b["video"] is None and not b["live"] and b["still"] and browser_404 and not pe
     cases.append((ok, f"slot with a missing file falls back to the still: requested={b['requested']} video={bool(b['video'])} still={b['still']} "
                       f"page errors={len(pe)} console={len(con)} (browser 404 line only: {browser_404})"))
+    cases.append(slot_hold_case(browser, 390, "home-studio"))
+    cases.append(slot_hold_case(browser, 1440, "photo-coral"))
     for ok, msg in cases:
         failures += not ok
         print(f"{'PASS' if ok else 'FAIL'} {msg}")

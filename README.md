@@ -55,6 +55,6 @@ The still is always the poster and the fallback. The page keeps the still when:
 - the connection is slow (Save-Data on, or 2G or 3G),
 - the video fails to load or is not a playable file.
 
-A slot's video element is created only when the slot comes within about one screen of the viewport. It plays while the slot is on screen and pauses when it leaves. The caption gets a Pause button while it plays.
+A slot's video element is created only when the slot comes within about one screen of the viewport. It plays once while the slot is on screen, holds its last frame, and pauses if the slot leaves first. The caption gets a Pause button while it plays. Once the slot is fully off screen a finished clip rewinds, so the next visit plays it again from the frame that matches the still.
 
 If you change which photo a slot uses, rebuild the pages with `python3 tools/build_pages.py`. The build stops if a slot's image is not on its page. Tests can override slot videos without editing the file by setting `window.__slotOverrides = {"slot-id": "media/path.mp4"}` before the page loads. `tools/verify_pages.py` does this.

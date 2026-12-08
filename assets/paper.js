@@ -97,6 +97,9 @@
   // rather than scrubbing currentTime with scroll: scrubbing seeks every frame, and phone decoders
   // can only seek to keyframes, so a scrubbed clip stutters on iOS and Android, while play/pause
   // runs the decoder at its own frame rate and costs nothing off screen.
+  // Clips play once and hold their last frame: each ends slightly pushed in, so a loop would jump
+  // back to the first frame on screen. A finished clip rewinds only once its slot is fully off
+  // screen, so the next visit starts again from the frame that matches the still.
   var conn = navigator.connection;
   var slowNet = !!conn && (conn.saveData || /^(slow-2g|2g|3g)$/.test(conn.effectiveType || ''));
   var overrides = window.__slotOverrides || {};
@@ -108,14 +111,21 @@
     if (!fig || !src || slowNet) return;
     var img = fig.querySelector('.slot-frame img');
     var video = null;
+    var btn = null;
     var view = ScrollTrigger.create({
       trigger: fig, start: 'top 85%', end: 'bottom 15%',
       onToggle: function (self) {
         if (!video) return;
-        if (self.isActive && !video.dataset.userPaused) video.play().catch(function () {});
+        if (self.isActive && !video.dataset.userPaused && !video.ended) video.play().catch(function () {});
         else video.pause();
       }
     });
+    function rewind() {
+      if (!video || !video.ended) return;
+      video.currentTime = 0;
+      if (btn) btn.hidden = false;
+    }
+    ScrollTrigger.create({ trigger: fig, start: 'top bottom', end: 'bottom top', onLeave: rewind, onLeaveBack: rewind });
     function fallback() {
       if (!video) return;
       video.remove();
@@ -130,7 +140,6 @@
         video = document.createElement('video');
         video.className = 'slot-video';
         video.muted = true;
-        video.loop = true;
         video.setAttribute('playsinline', '');
         video.setAttribute('aria-hidden', 'true');
         video.preload = 'none';
@@ -138,10 +147,11 @@
         var setPoster = function () { video && (video.poster = img.currentSrc); };
         if (img.complete && img.currentSrc) setPoster(); else img.addEventListener('load', setPoster, { once: true });
         video.addEventListener('error', fallback);
+        video.addEventListener('ended', function () { if (btn) btn.hidden = true; });
         video.addEventListener('playing', function () {
           if (fig.classList.contains('slot-live')) return;
           fig.classList.add('slot-live');
-          var btn = document.createElement('button');
+          btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'loop-toggle';
           btn.setAttribute('aria-pressed', 'false');
