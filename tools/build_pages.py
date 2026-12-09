@@ -352,12 +352,33 @@ def page(path, title, current, main):
 
 # ---------- pages ----------
 
+LEAD_SIZES = "(min-width: 768px) 60vw, 90vw"
+
+
+def lead(title_lines, media, script="", copy_extra="", rest="", vertical=""):
+    """First screen of a page: a short title, then (beside it on desktop) the lead image at full height."""
+    script_html = f'<span class="script">{script}</span>' if script else ""
+    vertical_html = f'<p class="vertical display" aria-hidden="true">{vertical}</p>' if vertical else ""
+    rest_html = f'<div class="lead-rest">{rest}</div>' if rest else ""
+    return f"""<section class="lead" aria-labelledby="page-title">
+  <div class="lead-copy">{vertical_html}{script_html}
+    <h1 class="display" id="page-title">{lines(*title_lines)}</h1>{copy_extra}
+  </div>
+  {media}
+  {rest_html}
+</section>"""
+
+
+def lead_fig(key):
+    return fig(key, "lead-fig", sizes=LEAD_SIZES, eager=True)
+
+
 def home():
     collage = [
         # key, desktop x/top/width (% of box), phone x/top/width, classes, parallax, eager
         ("studio-06", "--x:0%;--t:8%;--w:21%;--px:0%;--pt:0%;--pw:50%", "cap-top-p", "-0.6", True),
-        ("ai-14", "--x:15.5%;--t:0%;--w:10.5%;--px:8%;--pt:69%;--pw:40%", "cap-top-d cap-top-p", "-0.3", False),
-        ("studio-02", "--x:13%;--t:58%;--w:13%;--px:44%;--pt:80%;--pw:44%", "", "0.4", False),
+        ("ai-14", "--x:15.5%;--t:0%;--w:10.5%;--px:8%;--pt:52%;--pw:40%", "cap-top-d cap-top-p", "-0.3", False),
+        ("studio-02", "--x:13%;--t:58%;--w:13%;--px:44%;--pt:63%;--pw:44%", "", "0.4", False),
         ("studio-09", "--x:43%;--t:74%;--w:12%", "d-only", "0.3", False),
         ("ai-05", "--x:72%;--t:20%;--w:17%;--px:42%;--pt:15%;--pw:50%", "", "-0.4", True),
         ("ai-06", "--x:86%;--t:7%;--w:13.5%", "d-only cap-top-d", "0.5", False),
@@ -366,12 +387,13 @@ def home():
     figs = "".join(
         fig(k, f"hero-fig {extra}", style, sizes="(min-width: 768px) 20vw, 48vw", eager=eager, speed=speed, deal=True)
         for k, style, extra, speed, eager in collage)
-    main = f"""<section class="hero wrap" aria-labelledby="hero-title">
+    main = f"""{lead(["Fashion and beauty,", "made with a camera", "and with machines."], lead_fig("studio-04"),
+          copy_extra='<p class="micro">AI Creative Director · Art Director · Fashion and Beauty</p>')}
+
+<section class="hero wrap" aria-label="Selected work">
   <div class="collage">{figs}
     <div class="hero-copy">
-      <h1 class="display hero-title" id="hero-title">{lines("Fashion and beauty,", "made with a camera", "and with machines.")}</h1>
       <span class="script hero-script">based in las vegas</span>
-      <p class="micro">AI Creative Director · Art Director · Fashion and Beauty</p>
     </div>
   </div>
 </section>
@@ -394,7 +416,7 @@ def home():
   {section_head("01", "Photography", "through the lens", ["Studio, lifestyle", "and event."],
                 "<p>Fashion, beauty and lifestyle photography, lit and art directed on set.</p>", "photo-title")}
   <div class="cards3">
-    {fig("studio-04", "card", sizes="(min-width: 768px) 360px, 84vw")}
+    {fig("studio-08", "card", sizes="(min-width: 768px) 360px, 84vw")}
     {fig("lifestyle-23", "card", sizes="(min-width: 768px) 360px, 84vw")}
     {fig("event-01", "card", sizes="(min-width: 768px) 360px, 84vw")}
   </div>
@@ -448,7 +470,6 @@ def photography():
         ("studio-03", "--c:2/5;--y:-40px;--pc:4/-1", "(min-width: 768px) 23vw, 40vw", None),
         ("studio-09", "--c:6/9;--y:60px;--pc:1/4", "(min-width: 768px) 23vw, 40vw", None),
         ("studio-10", "--c:9/13;--y:-20px;--pc:2/-1", "(min-width: 768px) 30vw, 70vw", "-0.2"),
-        ("studio-11", "--c:1/6;--pc:1/-1", "(min-width: 768px) 38vw, 84vw", "0.2"),
         ("studio-04", "--c:7/10;--y:120px;--pc:1/4", "(min-width: 768px) 23vw, 40vw", None),
         ("studio-05", "--c:10/13;--y:20px;--pc:4/-1", "(min-width: 768px) 23vw, 40vw", None),
         ("studio-01", "--c:3/6;--y:-20px;--pc:1/4", "(min-width: 768px) 23vw, 40vw", "0.3"),
@@ -480,15 +501,9 @@ def photography():
     def board(items):
         return "".join(fig(k, "", s, sizes=z, speed=sp) for k, s, z, sp in items)
 
-    main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
-  <p class="vertical display" aria-hidden="true">Studio, lifestyle &amp; event photography.</p>
-  <span class="script">through the lens</span>
-  <h1 class="display" id="page-title">{lines("Photography.", "Studio, lifestyle", "and event.")}</h1>
-  <div class="intro-row">
-    <div class="body-measure"><p>Fashion, beauty and lifestyle photography by Terry Gates, lit and art directed on set. Every piece on this page was made with a camera and is tagged PHOTO. The AI work lives on its own page.</p></div>
-    <ul class="jump micro"><li><a href="#studio">Studio</a></li><li><a href="#lifestyle">Lifestyle</a></li><li><a href="#event">Event</a></li><li><a href="~/ai-work/">AI Work →</a></li></ul>
-  </div>
-</section>
+    main = f"""{lead(["Photography.", "Studio, lifestyle", "and event."], lead_fig("studio-11"), "through the lens",
+          vertical="Studio, lifestyle &amp; event photography.", rest="""<div class="body-measure"><p>Fashion, beauty and lifestyle photography by Terry Gates, lit and art directed on set. Every piece on this page was made with a camera and is tagged PHOTO. The AI work lives on its own page.</p></div>
+    <ul class="jump micro"><li><a href="#studio">Studio</a></li><li><a href="#lifestyle">Lifestyle</a></li><li><a href="#event">Event</a></li><li><a href="~/ai-work/">AI Work →</a></li></ul>""")}
 
 <section class="band wrap" aria-labelledby="studio">
   {section_head("01", "Photography", "on set", ["Studio."], "<p>Fashion and beauty portraits made in the studio.</p>", "studio")}
@@ -567,15 +582,9 @@ def ai_work():
     older_keys = [GRID_SWAP.get(f"older-{n}", f"older-{n}") for n, _ in OLDER if f"older-{n}" not in GRID_DROP]
     older_keys += [k for k, *_ in ARCHIVE_EXTRA]
     older = "".join(fig(k, "older-fig", sizes="(min-width: 768px) 24vw, 44vw") for k in older_keys)
-    main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
-  <p class="vertical display" aria-hidden="true">Generative imagery &amp; film.</p>
-  <span class="script">since 2020</span>
-  <h1 class="display" id="page-title">{lines("AI Work.", "Art directed", "like a campaign.")}</h1>
-  <div class="intro-row">
-    <div class="body-measure"><p>Generative AI since 2020, briefed and judged the way a campaign is: the casting, the styling, the light and the edit. Every piece on this page was made with AI and is tagged AI. The photography lives on its own page.</p></div>
-    <ul class="jump micro"><li><a href="#stills">Stills</a></li><li><a href="#motion">Motion</a></li><li><a href="#credits">Credits</a></li><li><a href="#distorted-beauty">Distorted Beauty</a></li><li><a href="~/photography/">Photography →</a></li></ul>
-  </div>
-</section>
+    main = f"""{lead(["AI Work.", "Art directed", "like a campaign."], lead_fig("plate-01"), "since 2020",
+          vertical="Generative imagery &amp; film.", rest="""<div class="body-measure"><p>Generative AI since 2020, briefed and judged the way a campaign is: the casting, the styling, the light and the edit. Every piece on this page was made with AI and is tagged AI. The photography lives on its own page.</p></div>
+    <ul class="jump micro"><li><a href="#stills">Stills</a></li><li><a href="#motion">Motion</a></li><li><a href="#credits">Credits</a></li><li><a href="#distorted-beauty">Distorted Beauty</a></li><li><a href="~/photography/">Photography →</a></li></ul>""")}
 
 <section class="band wrap ai-zone" aria-labelledby="stills">
   {section_head("01", "AI Work", "fashion stories", ["Stills."], "<p>Fashion editorials made with generative AI: real clothes logic, impossible places.</p>", "stills")}
@@ -642,10 +651,7 @@ CLIENTS = ["Vogue", "L'Oréal", "Saks Fifth Avenue", "Bloomingdale's", "Vogue Au
 
 def about():
     clients = "".join(f"<li>{E(c)}</li>" for c in CLIENTS)
-    main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
-  <span class="script">about</span>
-  <h1 class="display" id="page-title">{lines("Terry Gates.", "One eye, two", "ways of making.")}</h1>
-</section>
+    main = f"""{lead(["Terry Gates.", "One eye, two", "ways of making."], lead_fig("studio-10"), "about")}
 
 <section class="split wrap" aria-labelledby="bio-title">
   <div class="split-left">
@@ -696,31 +702,35 @@ def about():
 
 
 def tours_page():
-    tiles = []
-    for i, (tour, client, title, year, note, alt) in enumerate(TOURS):
-        lead = i == 0
-        sizes = "(min-width: 1100px) 62vw, (min-width: 768px) 84vw, 90vw" if lead else "(min-width: 1100px) 28vw, (min-width: 768px) 42vw, 90vw"
-        note_html = f'<p class="tour-note">{E(note)}</p>' if note else ""
+    def tour_media(tour, cls, sizes, eager=False):
         name = MEDIA[f"360-{tour}"][2]
         opens = f'href="{TOUR_URL.format(tour)}" target="_blank" rel="noopener" aria-label="Open interactive 360: {E(name)} (opens in a new tab)"'
-        media = re.sub(r"(<img [^>]*>)", rf'<a class="tour-media" {opens}>\1</a>', fig(f"360-{tour}", "tour-fig", sizes=sizes, eager=lead), count=1)
-        tiles.append(f"""<article class="tour{' tour--lead' if lead else ''}">
+        media = re.sub(r"(<img [^>]*>)", rf'<a class="tour-media" {opens}>\1</a>', fig(f"360-{tour}", cls, sizes=sizes, eager=eager), count=1)
+        return media, f'<a class="link tour-open" {opens}>Open interactive 360 <span aria-hidden="true">↗</span></a>'
+
+    first, *others = TOURS
+    lead_media, lead_open = tour_media(first[0], "tour-fig lead-fig", LEAD_SIZES, eager=True)
+    tiles = []
+    for i, (tour, client, title, year, note, alt) in enumerate(others):
+        big = i == 0
+        sizes = "(min-width: 1100px) 62vw, (min-width: 768px) 84vw, 90vw" if big else "(min-width: 1100px) 28vw, (min-width: 768px) 42vw, 90vw"
+        note_html = f'<p class="tour-note">{E(note)}</p>' if note else ""
+        media, open_link = tour_media(tour, "tour-fig", sizes)
+        tiles.append(f"""<article class="tour{' tour--lead' if big else ''}">
       {media}
       {note_html}
-      <a class="link tour-open" {opens}>Open interactive 360 <span aria-hidden="true">↗</span></a>
+      {open_link}
     </article>""")
-    main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
-  <p class="vertical display" aria-hidden="true">Interactive campaigns.</p>
-  <span class="script">since 2013</span>
-  <h1 class="display" id="page-title">{lines("360.", "Early to the", "new image.")}</h1>
-  <div class="intro-row">
+    main = f"""{lead(["360.", "Early to the", "new image."], lead_media, "since 2013", vertical="Interactive campaigns.",
+          rest=f"""<div class="tour">
+      <p class="tour-note">{E(first[4])}</p>
+      {lead_open}
+    </div>
     <div class="body-measure">
       <p>In 2013 Terry Gates shot the world's first 360-degree fashion advertising campaign. Since 2020 he has done the same with generative AI: reach the new medium early, and bring the editor's eye with him.</p>
       <p>This is not an archive. It is the same taste in the format of its day: interactive campaigns for Sass &amp; Bide, Vogue Singapore, Vanity Fair and Madame Figaro, among others. Each one opens in a new tab; drag inside it to look around the set.</p>
     </div>
-    <ul class="jump micro"><li><a href="~/ai-work/">AI Work →</a></li><li><a href="~/photography/">Photography →</a></li></ul>
-  </div>
-</section>
+    <ul class="jump micro"><li><a href="~/ai-work/">AI Work →</a></li><li><a href="~/photography/">Photography →</a></li></ul>""")}
 
 <section class="band wrap" aria-label="360 campaigns">
   <div class="tours-grid">

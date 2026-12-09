@@ -104,10 +104,10 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- hero collage ---------- */
 .hero { padding-top: 40px; }
-.collage { position: relative; aspect-ratio: 330 / 1000; max-width: 560px; margin-inline: auto; }
+.collage { position: relative; aspect-ratio: 330 / 800; max-width: 560px; margin-inline: auto; }
 .hero-fig { position: absolute; left: var(--px); top: var(--pt); width: var(--pw); display: flex; flex-direction: column; }
 .hero-fig.d-only { display: none; }
-.hero-copy { position: absolute; left: 0; right: 0; top: 43%; text-align: center; }
+.hero-copy { position: absolute; left: 0; right: 0; top: 46%; text-align: center; }
 .hero-script { margin: 14px 0 10px; }
 @media (max-width: 959px) { .cap-top-p > .cap { order: -1; margin: 0 0 7px; } }
 @media (min-width: 960px) {
@@ -191,6 +191,22 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 @media (min-width: 768px) {
   .page-intro { padding-top: 140px; }
   .intro-row { grid-template-columns: 1fr auto; align-items: end; }
+}
+
+/* ---------- lead: the first screen is mostly one picture ---------- */
+.lead { display: grid; gap: 22px; width: calc(100% - 2 * var(--gutter)); margin-inline: auto; padding-top: 28px; }
+.lead-copy { position: relative; }
+.lead-copy .micro { margin-top: 12px; }
+.lead-fig img { width: 100%; height: 60svh; object-fit: cover; }
+.lead-rest { display: grid; gap: 30px; margin-top: 18px; }
+@media (min-width: 768px) {
+  .lead { width: auto; margin: 0; padding: 14px 0 0 max(var(--gutter), (100% - 1132px) / 2);
+    grid-template-columns: minmax(0, 1fr) 60vw; grid-template-areas: "copy fig" "rest fig"; grid-template-rows: auto 1fr; gap: 0 56px; }
+  .lead-copy { grid-area: copy; padding-top: 70px; }
+  .lead-fig { grid-area: fig; }
+  .lead-fig img { height: calc(100svh - 120px); min-height: 420px; }
+  .lead-fig .cap { padding-right: var(--gutter); }
+  .lead-rest { grid-area: rest; align-content: start; margin-top: 46px; }
 }
 
 /* ---------- event row ---------- */
@@ -288,7 +304,7 @@ html.motion .line > span,
 html.motion [data-deal],
 html.motion .cap { visibility: hidden; }
 
-/* 360: a lead tile, then a grid that a ninth tile completes at every width */
+/* 360: Freetown leads the page; under it a full-width tile, then a grid of six that fills every row */
 .tours-grid { display: grid; gap: 56px 24px; }
 .tour { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
 .tour .fig { width: 100%; margin: 0; }
@@ -300,5 +316,4 @@ html.motion .cap { visibility: hidden; }
 }
 @media (min-width: 1100px) {
   .tours-grid { grid-template-columns: repeat(3, 1fr); }
-  .tour--lead { grid-column: span 2; grid-row: span 2; }
 }
