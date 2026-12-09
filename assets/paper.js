@@ -124,7 +124,14 @@
   var overrides = window.__slotOverrides || {};
   // Frame paths are relative to the site root; data-root is the page's way back to it ("./" or "../").
   var siteRoot = new URL(document.body.dataset.root, location.href);
-  var wide = matchMedia('(min-width: 768px)').matches;
+  // The smallest frame width that covers the slot as shown (CSS width x devicePixelRatio, capped at 2
+  // like the canvas); up to 10% short still counts as covered, and past the largest it takes the largest.
+  function variantFor(cssWidth, variants) {
+    var need = cssWidth * Math.min(window.devicePixelRatio || 1, 2) / 1.1;
+    var sorted = variants.slice().sort(function (a, b) { return a - b; });
+    for (var i = 0; i < sorted.length; i++) if (sorted[i] >= need) return sorted[i];
+    return sorted[sorted.length - 1];
+  }
   var queue = [];
   var inFlight = 0;
   function pump() {
@@ -152,7 +159,7 @@
     var frames = slot.id in overrides ? overrides[slot.id] : slot.frames;
     if (!fig || !frames || slowNet || !('IntersectionObserver' in window)) return;
     var img = fig.querySelector('.slot-frame img');
-    var width = (wide ? Math.max : Math.min).apply(null, frames.variants);
+    var width = variantFor(fig.querySelector('.slot-frame').clientWidth, frames.variants);
     var dir = new URL(frames.dir + width + '/', siteRoot).href;
     var images = [];
     var loaded = 0;

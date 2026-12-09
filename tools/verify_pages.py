@@ -34,7 +34,7 @@ OLDER_ART = re.compile(r"/(plate-\d\d|older-\d\d|lace-bw|n11-ste-tg2-044|boots-b
 ROOT = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True  # importing make_frames must not leave tools/__pycache__ behind
 sys.path.insert(0, str(ROOT / "tools"))
-from make_frames import COUNTS as FRAME_COUNTS  # noqa: E402  the frame counts the extractor may choose
+from make_frames import profile as frame_profile  # noqa: E402  the widths and counts the extractor may choose
 _slots_text = (ROOT / "assets" / "slots.js").read_text(encoding="utf-8")
 SLOTS = json.loads(_slots_text[_slots_text.index("["):_slots_text.rindex("]") + 1])
 PAGE_PATH = {"home": "/", "photography": "/photography/", "ai-work": "/ai-work/", "360": "/360/"}
@@ -274,8 +274,13 @@ def static_checks():
             if fr is not None:
                 probs.append(f"slot {s['id']} should stay a still")
             continue
-        if not fr or fr.get("dir") != f"media/frames/{s['id']}/" or fr.get("variants") != [720, 1280] or fr.get("count") not in FRAME_COUNTS:
-            probs.append(f"slot {s['id']}: frames {fr} must be media/frames/<id>/ with {'/'.join(map(str, FRAME_COUNTS))} frames at 720 and 1280")
+        prof = frame_profile(s["id"])
+        if not fr or fr.get("dir") != f"media/frames/{s['id']}/" or fr.get("variants") != sorted(prof["widths"]) or fr.get("count") not in prof["counts"]:
+            probs.append(f"slot {s['id']}: frames {fr} must be media/frames/<id>/ with {prof['counts']} frames at {sorted(prof['widths'])}")
+            continue
+        on_disk = sorted(int(d.name) for d in (ROOT / fr["dir"]).iterdir() if d.is_dir())
+        if on_disk != fr["variants"]:
+            probs.append(f"slot {s['id']}: width folders {on_disk} on disk, config has {fr['variants']}")
             continue
         for w in fr["variants"]:
             have = sorted(f.name for f in (ROOT / fr["dir"] / str(w)).glob("*.webp"))
@@ -577,6 +582,42 @@ LEAD_SHARE = """() => { const r = document.querySelector('main img').getBounding
   return w * h / (innerWidth * innerHeight); }"""
 
 
+# Full slow-scroll frame download must stay at least 40% under the UX audit's baseline (4420c8a on
+# githack, MB = 1e6 bytes): desktop 1440x900 at DPR 1, phone 390x844 at DPR 2.
+FRAME_BASELINE_MB = {"/": (7.80, 3.60), "/photography/": (13.74, 6.35), "/360/": (17.21, 8.68)}
+
+
+def frame_weight_checks(browser):
+    """Scroll each page with slots slowly to the bottom, like the audit, and add up the frame bytes."""
+    probs, rows = [], []
+    for path, base_mb in FRAME_BASELINE_MB.items():
+        for (w, h, dpr, mobile), base in zip(((1440, 900, 1, False), (390, 844, 2, True)), base_mb):
+            ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr, is_mobile=mobile, has_touch=mobile)
+            page = ctx.new_page()
+            cdp = ctx.new_cdp_session(page)
+            cdp.send("Network.enable")
+            urls, got = {}, {}
+            cdp.on("Network.requestWillBeSent", lambda e: urls.__setitem__(e["requestId"], e["request"]["url"]))
+            cdp.on("Network.loadingFinished", lambda e: "/media/frames/" in urls.get(e["requestId"], "")
+                   and got.__setitem__(e["requestId"], e.get("encodedDataLength", 0)))
+            page.goto(BASE + path, wait_until="load")
+            y, end = 0, page.evaluate("document.documentElement.scrollHeight - innerHeight")
+            while y < end:
+                y = min(end, y + int(h * 0.8))
+                page.evaluate(f"window.scrollTo({{top: {y}, behavior: 'instant'}})")
+                page.wait_for_timeout(250)
+            page.wait_for_timeout(3000)
+            ctx.close()
+            mb, limit = sum(got.values()) / 1e6, round(base * 0.6, 2)
+            rows.append(f"{path} {w}: {mb:.2f} MB of {base} ({(1 - mb / base) * 100:.0f}% lighter, {len(got)} frames)")
+            if mb > limit:
+                probs.append(f"{path} at {w}: {mb:.2f} MB of frames, budget {limit} MB")
+    print(f"{'PASS' if not probs else 'FAIL'} frame weight on a full slow scroll, each at least 40% under the audit baseline: {'; '.join(rows)}")
+    for pr in probs:
+        print("    -", pr)
+    return bool(probs)
+
+
 def tap_checks(browser):
     """At 390 every link and button owns a band at least 44px tall through its centre, probed with elementFromPoint."""
     probs, mins = [], []
@@ -671,7 +712,7 @@ def slot_checks(browser, webkit, devices):
                                   ("saveData", "motion", slow % ("true", "4g"), True), ("3g", "motion", slow % ("false", "3g"), True),
                                   ("no JavaScript", "motion", "", False)):
         cases.append(still_case(browser, "home-studio", label, mode, init, js=js))
-    cases.append(still_case(browser, "360-vsing", "missing frames", frames={"dir": "media/frames/missing/", "count": 72, "variants": [720, 1280]}))
+    cases.append(still_case(browser, "360-vsing", "missing frames", frames={"dir": "media/frames/missing/", "count": 24, "variants": [480, 640, 960]}))
     for w in (390, 1440):
         ctx = browser.new_context(viewport={"width": w, "height": 900 if w > 600 else 844})
         page = ctx.new_page()
@@ -784,6 +825,7 @@ def run():
         failures += tour_checks(browser)
         failures += tour_media_checks(browser)
         failures += tap_checks(browser)
+        failures += frame_weight_checks(browser)
         failures += lead_checks(browser)
         failures += not_found_checks(browser)
         for path in ("/", "/ai-work/", "/360/"):

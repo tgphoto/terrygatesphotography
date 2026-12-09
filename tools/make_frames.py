@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Extract a scroll-scrub image sequence from a clip.
 
-Usage: python3 tools/make_frames.py <slot-id> <clip.mp4> [--count 36]
+Usage: python3 tools/make_frames.py <slot-id> <clip.mp4>
 
-Writes media/frames/<slot-id>/<width>/f001.webp ... for widths 720 (phones) and 1280 (desktop).
-Uses the most frames (36, 30 or 24) at which both variants fit their byte budgets at WebP quality
-48 or better, then the best quality that fits. The player draws the nearest frame, so 36 frames
-over a scroll of about two screens still reads as motion. Prints the per-variant totals and
-the "frames" entry to paste into that slot in assets/slots.js.
+Writes media/frames/<slot-id>/<width>/f001.webp ... for each width in the slot's profile and
+removes width folders the profile no longer has. The player (assets/paper.js) loads the smallest
+width that covers the slot's displayed width x devicePixelRatio, so the widths follow the sizes the
+slots are shown at. Uses the most frames the profile allows at which every width fits its byte
+budget at WebP quality 48 or better, then the best quality that fits. The player draws the nearest
+frame, so a short sequence over a scroll of about two screens still reads as motion. Prints the
+per-width totals and the "frames" entry to paste into that slot in assets/slots.js.
 """
 import argparse
 import json
@@ -20,9 +22,21 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-VARIANTS = {720: 1_000_000, 1280: 2_200_000}  # width -> byte budget for the whole sequence
 QUALITIES = (72, 64, 56, 48)   # below 48 the frames visibly band and smear
-COUNTS = (36, 30, 24)          # drop frames before dropping quality
+# widths: width -> byte budget for the whole sequence; counts: frame counts to try, most first
+# (drop frames before dropping quality).
+PROFILES = {
+    # Home and Photography slots: shown up to 864 CSS px on desktop, 330 CSS px (660 at DPR 2) on phones.
+    "photo": {"widths": {720: 1_000_000, 1280: 2_200_000}, "counts": (36, 30, 24)},
+    # 360 tiles: 356 CSS px in the desktop grid, 864-1132 for the two big ones (their posters are 960
+    # wide), 330 CSS px (660 at DPR 2) on phones. Eight on one page, so the sets are smaller.
+    "360": {"widths": {480: 400_000, 640: 560_000, 960: 1_300_000}, "counts": (24, 20, 16)},
+}
+COUNTS = sorted({c for prof in PROFILES.values() for c in prof["counts"]}, reverse=True)
+
+
+def profile(slot_id):
+    return PROFILES["360" if slot_id.startswith("360-") else "photo"]
 
 
 def extract(clip, count, tmp):
@@ -63,13 +77,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("slot_id")
     ap.add_argument("clip", type=Path)
-    ap.add_argument("--count", type=int, default=COUNTS[0])
     args = ap.parse_args()
+    prof = profile(args.slot_id)
+    VARIANTS, counts = prof["widths"], prof["counts"]
     base = ROOT / "media" / "frames" / args.slot_id
+    for stale in [d for d in base.glob("*") if d.is_dir() and d.name.isdigit() and int(d.name) not in VARIANTS]:
+        shutil.rmtree(stale)
     with tempfile.TemporaryDirectory() as t:
-        pngs = extract(args.clip, args.count, Path(t))
+        pngs = extract(args.clip, counts[0], Path(t))
         sizes = {w: resized(pngs, w) for w in VARIANTS}
-        for count in [c for c in COUNTS if c <= len(pngs)]:
+        for count in [c for c in counts if c <= len(pngs)]:
             pick = [round(i * (len(pngs) - 1) / (count - 1)) for i in range(count)]
             results = {}
             for width, budget in VARIANTS.items():
