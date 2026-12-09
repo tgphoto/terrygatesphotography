@@ -618,6 +618,52 @@ def frame_weight_checks(browser):
     return bool(probs)
 
 
+HASH_TOP = "id => Math.round(document.getElementById(id).getBoundingClientRect().top)"
+
+
+def deep_link_checks(browser, trials=3):
+    """Contact (header and footer clicks, direct loads) and other deep links land with their heading in view
+    at 1440 and 390, every time; once the visitor scrolls, a later ScrollTrigger refresh leaves them be."""
+    probs, counts = [], {}
+    for w, h, dpr, mobile in ((1440, 900, 1, False), (390, 844, 2, True)):
+        ok = n = 0
+        for t in range(trials):
+            for how, path, target in (("direct", "/about/#contact", "contact"), ("header", "/", "contact"), ("footer", "/photography/", "contact"),
+                                      ("header", "/360/", "contact"), ("footer", NOT_FOUND, "contact"),
+                                      ("direct", "/ai-work/#distorted-beauty", "distorted-beauty"), ("direct", "/photography/#event", "event")):
+                ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr, is_mobile=mobile, has_touch=mobile)
+                page = ctx.new_page()
+                page.goto(BASE + path, wait_until="load")
+                if how != "direct":
+                    page.wait_for_timeout(1200)
+                    link = page.locator("header a" if how == "header" else "footer .foot-links a", has_text="Contact")
+                    link.scroll_into_view_if_needed()
+                    link.click()
+                    page.wait_for_url("**/about/#contact")
+                page.wait_for_timeout(3500)
+                top = page.evaluate(HASH_TOP, target)
+                n += 1
+                if 0 <= top <= h - 100:
+                    ok += 1
+                else:
+                    probs.append(f"{w} {how} {path}: #{target} heading at y={top}, scrollY={page.evaluate('scrollY')}")
+                if t == 0 and how == "direct" and target == "contact":
+                    page.mouse.wheel(0, -600)
+                    page.wait_for_timeout(600)
+                    before = page.evaluate("scrollY")
+                    page.evaluate("ScrollTrigger.refresh()")
+                    page.wait_for_timeout(600)
+                    if abs(page.evaluate("scrollY") - before) > 2:
+                        probs.append(f"{w}: a refresh after the visitor scrolled moved the page from {before} to {page.evaluate('scrollY')}")
+                ctx.close()
+        counts[w] = f"{ok}/{n}"
+    print(f"{'PASS' if not probs else 'FAIL'} deep links land with the heading in view (Contact by header, footer and direct load; "
+          f"#distorted-beauty, #event), and stay put once the visitor scrolls: 1440 {counts[1440]}, 390 {counts[390]}")
+    for pr in probs[:8]:
+        print("    -", pr)
+    return bool(probs)
+
+
 def tap_checks(browser):
     """At 390 every link and button owns a band at least 44px tall through its centre, probed with elementFromPoint."""
     probs, mins = [], []
@@ -826,6 +872,7 @@ def run():
         failures += tour_media_checks(browser)
         failures += tap_checks(browser)
         failures += frame_weight_checks(browser)
+        failures += deep_link_checks(browser)
         failures += lead_checks(browser)
         failures += not_found_checks(browser)
         for path in ("/", "/ai-work/", "/360/"):

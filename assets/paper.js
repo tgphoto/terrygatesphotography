@@ -60,8 +60,29 @@
     mailSpot.appendChild(mail);
   }
 
-  if (!motion) return;
-  if (!window.gsap || !window.ScrollTrigger) { root.classList.remove('motion'); return; }
+  // Deep links such as about/#contact: ScrollTrigger's refresh scrolls to the top and back while it
+  // measures, which cancels the browser's (smooth) jump to the fragment. So once the page has loaded,
+  // and after every later refresh or font swap, put the target at the top instantly, until the
+  // visitor scrolls, taps or presses a key themselves.
+  var visitorMoved = false;
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (type) {
+    window.addEventListener(type, function () { visitorMoved = true; }, { passive: true });
+  });
+  function landOnHash() {
+    var id = location.hash.slice(1);
+    var target = id && document.getElementById(decodeURIComponent(id));
+    if (target && !visitorMoved) target.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }
+  function whenLoaded(fn) {
+    if (document.readyState === 'complete') fn(); else window.addEventListener('load', fn);
+  }
+  if (document.fonts) document.fonts.ready.then(function () { whenLoaded(landOnHash); });
+
+  if (!motion || !window.gsap || !window.ScrollTrigger) {
+    if (motion) root.classList.remove('motion');
+    whenLoaded(landOnHash);
+    return;
+  }
 
   gsap.registerPlugin(ScrollTrigger);
   root.classList.add('motion-ready');
@@ -246,5 +267,6 @@
     else window.addEventListener('load', onFirstScroll);
   });
 
-  window.addEventListener('load', function () { ScrollTrigger.refresh(); });
+  ScrollTrigger.addEventListener('refresh', function () { whenLoaded(landOnHash); });
+  whenLoaded(function () { ScrollTrigger.refresh(); landOnHash(); });
 })();

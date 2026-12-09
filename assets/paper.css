@@ -28,6 +28,8 @@ figure { margin: 0; }
 a { color: inherit; }
 ul, ol { list-style: none; margin: 0; padding: 0; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+/* deep links (#contact, #studio …) land with the label and script line above the heading in view */
+h2[id], h3[id] { scroll-margin-top: 90px; }
 
 .skip { position: absolute; left: -9999px; top: 12px; z-index: 100; background: var(--ink); color: var(--bg);
   padding: 8px 14px; font: 11px var(--micro); letter-spacing: .14em; text-transform: uppercase; }
