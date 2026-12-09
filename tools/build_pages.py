@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the four Redesign A pages and their web-sized images.
+"""Build the Redesign A pages, the 404 page and their web-sized images.
 
 Run from the site root:  python3 tools/build_pages.py
 Safe to rerun: web copies are made only when missing, pages are rewritten.
@@ -728,9 +728,34 @@ def tours_page():
     return page("/360/", "360 — Terry Gates", "360", main)
 
 
+# GitHub Pages serves 404.html at whatever URL was missing, so page-relative paths only work when it is
+# opened at its own address. Anywhere else a <base> points them at the site root (the project path on
+# github.io, "/" on the custom domain). The stylesheet is written after the <base> so the browser never
+# fetches it from the missing folder, and same-page # links are re-pointed at the current address.
+# The page runs no other scripts: nothing on it moves.
+NOT_FOUND_HEAD = ("<script>(function(){var p=location.pathname,b='';if(!/\\/404\\.html$/.test(p)){"
+                  "b='<base href=\"'+(p.indexOf('/terrygatesphotography/')===0?'/terrygatesphotography/':'/')+'\">';"
+                  "addEventListener('DOMContentLoaded',function(){document.querySelectorAll('a[href^=\"#\"]').forEach("
+                  "function(a){a.href=p+location.search+a.getAttribute('href')})})}"
+                  "document.write(b+'<link rel=\"stylesheet\" href=\"assets/paper.css\">')})();</script>")
+
+def not_found():
+    main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
+  <span class="script">page not found</span>
+  <h1 class="display" id="page-title">{lines("That page", "doesn't exist.")}</h1>
+  <div class="intro-row">
+    <div class="body-measure"><p>The link may be old or mistyped. Try one of these instead.</p></div>
+    <ul class="jump micro"><li><a href="~/">Back to home</a></li><li><a href="~/photography/">Photography</a></li><li><a href="~/ai-work/">AI Work</a></li><li><a href="~/360/">360</a></li><li><a href="~/about/">About</a></li></ul>
+  </div>
+</section>"""
+    text = page("/", "Page not found — Terry Gates", "404", main)
+    text = re.sub(r'<link rel="canonical"[^>]*>\n|<script>\(function\(\)\{var q=.*\n|<script src="[^"]*" defer></script>\n', "", text)
+    return text.replace('<link rel="stylesheet" href="assets/paper.css">', NOT_FOUND_HEAD, 1)
+
+
 def main():
     pages = {"index.html": home(), "photography/index.html": photography(),
-             "ai-work/index.html": ai_work(), "about/index.html": about(), "360/index.html": tours_page()}
+             "ai-work/index.html": ai_work(), "about/index.html": about(), "360/index.html": tours_page(), "404.html": not_found()}
     for rel, text in pages.items():
         out = ROOT / rel
         out.parent.mkdir(parents=True, exist_ok=True)
