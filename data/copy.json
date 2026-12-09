@@ -56,5 +56,5 @@
   ],
   "contactHeading": "Thank you",
   "contact": "For additional photography, 360, and 3D inquiries, please contact",
-  "email": "terrygatesphoto@gmail.com"
+  "emailParts": ["terrygatesphoto", "gmail", "com"]
 }

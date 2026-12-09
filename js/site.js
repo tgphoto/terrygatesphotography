@@ -148,8 +148,9 @@
     p.textContent = copy.contact;
     var mail = document.createElement("a");
     mail.className = "mail";
-    mail.href = "mailto:" + copy.email;
-    mail.textContent = copy.email;
+    var email = copy.emailParts[0] + "@" + copy.emailParts[1] + "." + copy.emailParts[2];
+    mail.href = "mailto:" + email;
+    mail.textContent = email;
     var ig = document.createElement("a");
     ig.className = "mail";
     ig.href = copy.instagram;

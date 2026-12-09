@@ -9,4 +9,4 @@ How to add a photo
 Example:
 { "file": "photos/lifestyle-31.jpg", "alt": "Lifestyle photograph 31", "width": 1600, "height": 1200 }
 
-A 360 tour is different. Put the thumbnail in photos/360/ and add one object to data/360.json with title, url, thumb, width, height, and alt.
+A 360 tour is different. See "How to add a 360 piece" in README.md.
