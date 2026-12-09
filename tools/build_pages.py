@@ -746,8 +746,8 @@ def not_found():
   <span class="script">page not found</span>
   <h1 class="display" id="page-title">{lines("That page", "doesn't exist.")}</h1>
   <div class="intro-row">
-    <div class="body-measure"><p>The link may be old or mistyped. Try one of these instead.</p></div>
-    <ul class="jump micro"><li><a href="~/">Back to home</a></li><li><a href="~/photography/">Photography</a></li><li><a href="~/ai-work/">AI Work</a></li><li><a href="~/360/">360</a></li><li><a href="~/about/">About</a></li></ul>
+    <div class="body-measure"><p>The link may be old or mistyped. Try one of these instead.</p><p><a class="link" href="~/">Back to home</a></p></div>
+    <ul class="jump micro"><li><a href="~/photography/">Photography</a></li><li><a href="~/ai-work/">AI Work</a></li><li><a href="~/360/">360</a></li><li><a href="~/about/">About</a></li></ul>
   </div>
 </section>"""
     text = page("/", "Page not found — Terry Gates", "404", main)

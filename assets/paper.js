@@ -32,6 +32,23 @@
     });
   }
 
+  // When a jump list wraps, tag its first and last row so paper.css can give each link a full
+  // 44px tap area without one row's area covering the other's links.
+  function markRows() {
+    document.querySelectorAll('.jump').forEach(function (list) {
+      var items = Array.prototype.slice.call(list.children);
+      var tops = items.map(function (li) { return li.offsetTop; });
+      var first = Math.min.apply(null, tops), last = Math.max.apply(null, tops);
+      items.forEach(function (li, i) {
+        if (first === last) delete li.dataset.row;
+        else li.dataset.row = tops[i] === first ? 'first' : tops[i] === last ? 'last' : 'middle';
+      });
+    });
+  }
+  markRows();
+  addEventListener('resize', markRows);
+  if (document.fonts) document.fonts.ready.then(markRows);
+
   // The contact address is put together here so it never sits whole in a page's source.
   var mailSpot = document.querySelector('[data-email]');
   if (mailSpot) {

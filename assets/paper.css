@@ -82,6 +82,26 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   .wordmark { font-size: 44px; }
 }
 
+/* ---------- tap targets: every small link gets a 44px-tall hit area; nothing moves ---------- */
+.wordmark, .nav a, .link, .inline, .jump a, .foot-rule a, .loop-toggle, .card-links a, .contact-list a, .tour-open { position: relative; }
+.wordmark::after, .nav a::after, .link::after, .inline::after, .jump a::after, .foot-rule a::after,
+.loop-toggle::after, .card-links a::after, .contact-list a::after {
+  content: ""; position: absolute; left: -8px; right: -8px; top: 50%; height: 44px; margin-top: -22px; }
+/* stacked pairs split the gap between them instead of overlapping */
+.links > .link:not(:last-child)::after { top: auto; bottom: -5px; margin: 0; }
+.links > .link + .link::after { top: -5px; margin: 0; }
+/* phone header: wordmark, then two rows of three links, each band 44px+ and none covering another */
+/* a wrapped jump list: paper.js marks the first and last row; their areas grow away from each other */
+.jump [data-row="first"] a::after { top: auto; bottom: -4px; margin: 0; }
+.jump [data-row="last"] a::after { top: -4px; margin: 0; }
+/* the header sits above the page so its links' areas can reach past its bottom edge */
+.site-header { position: relative; z-index: 1; }
+@media (max-width: 599px) {
+  .site-header .wordmark::after { top: -18px; bottom: 3px; height: auto; margin: 0; }
+  .nav li:nth-child(-n+3) a::after { top: -18px; bottom: -14px; height: auto; margin: 0; }
+  .nav li:nth-child(n+4) a::after { top: 1px; bottom: -34px; height: auto; margin: 0; }
+}
+
 /* ---------- hero collage ---------- */
 .hero { padding-top: 40px; }
 .collage { position: relative; aspect-ratio: 330 / 1000; max-width: 560px; margin-inline: auto; }
@@ -206,6 +226,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .db-index a { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--hair);
   font: 10px/1.6 var(--micro); letter-spacing: .12em; color: var(--muted); text-decoration: none; }
 .db-index a:hover { color: var(--ink); }
+@media (max-width: 767px) { .db-index a { padding-block: 14px; } } /* 44px rows to tap on a phone */
 .db-index .plate-num { font-size: 16px; color: var(--ink); }
 .db-feature { display: grid; gap: 30px; }
 .db-mats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 30px; }
