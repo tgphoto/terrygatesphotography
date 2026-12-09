@@ -271,6 +271,7 @@ html.motion .cap { visibility: hidden; }
 .tours-grid { display: grid; gap: 56px 24px; }
 .tour { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
 .tour .fig { width: 100%; margin: 0; }
+.tour-media { display: block; }
 .tour-note { margin: 0; font: italic 400 clamp(20px, 2.2vw, 28px)/1.15 var(--serif); }
 @media (min-width: 768px) {
   .tours-grid { grid-template-columns: repeat(2, 1fr); gap: 72px 32px; }

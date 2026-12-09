@@ -702,10 +702,12 @@ def tours_page():
         sizes = "(min-width: 1100px) 62vw, (min-width: 768px) 84vw, 90vw" if lead else "(min-width: 1100px) 28vw, (min-width: 768px) 42vw, 90vw"
         note_html = f'<p class="tour-note">{E(note)}</p>' if note else ""
         name = MEDIA[f"360-{tour}"][2]
+        opens = f'href="{TOUR_URL.format(tour)}" target="_blank" rel="noopener" aria-label="Open interactive 360: {E(name)} (opens in a new tab)"'
+        media = re.sub(r"(<img [^>]*>)", rf'<a class="tour-media" {opens}>\1</a>', fig(f"360-{tour}", "tour-fig", sizes=sizes, eager=lead), count=1)
         tiles.append(f"""<article class="tour{' tour--lead' if lead else ''}">
-      {fig(f"360-{tour}", "tour-fig", sizes=sizes, eager=lead)}
+      {media}
       {note_html}
-      <a class="link tour-open" href="{TOUR_URL.format(tour)}" target="_blank" rel="noopener" aria-label="Open interactive 360: {E(name)} (opens in a new tab)">Open interactive 360 <span aria-hidden="true">↗</span></a>
+      <a class="link tour-open" {opens}>Open interactive 360 <span aria-hidden="true">↗</span></a>
     </article>""")
     main = f"""<section class="page-intro wrap" aria-labelledby="page-title">
   <p class="vertical display" aria-hidden="true">Interactive campaigns.</p>
