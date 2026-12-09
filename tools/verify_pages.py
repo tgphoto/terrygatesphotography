@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Load every Redesign A page at 390, 820 and 1440 and check the done list.
+"""Load every Redesign A page (and the 404) at 390, 820 and 1440 and check the done list.
 
 Usage: python3 tools/verify_pages.py BASE_URL OUT_DIR
 Run it twice: with the repo served at the domain root (http://127.0.0.1:8765) and under a
@@ -18,6 +18,7 @@ BASE = sys.argv[1].rstrip("/")
 OUT = Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
 PAGES = ["/", "/photography/", "/ai-work/", "/about/", "/360/"]
+NOT_FOUND = "/404.html"
 WIDTHS = [390, 820, 1440]
 FORBIDDEN = re.compile(r"photos/(ai-|3d-|360)|studio-07|lifestyle-(02|14|15|16)|ai-0?8\b|ai-16")
 # Older AI art that Gates cleared (Dec 8, 8:45 AM) for the AI Work page only, nudes included.
@@ -31,6 +32,9 @@ DROPPED_NUDES = re.compile(r"n(?:03|05|06|09|10|24|25)-ste-tg2", re.I)
 AI_WORK_ONLY = re.compile(r"plate-0[67]|/older-\d|lace-bw|n11-ste-tg2|boots-bw")
 OLDER_ART = re.compile(r"/(plate-\d\d|older-\d\d|lace-bw|n11-ste-tg2-044|boots-bw)(?:-\d+)?\.jpg")
 ROOT = Path(__file__).resolve().parent.parent
+sys.dont_write_bytecode = True  # importing make_frames must not leave tools/__pycache__ behind
+sys.path.insert(0, str(ROOT / "tools"))
+from make_frames import COUNTS as FRAME_COUNTS  # noqa: E402  the frame counts the extractor may choose
 _slots_text = (ROOT / "assets" / "slots.js").read_text(encoding="utf-8")
 SLOTS = json.loads(_slots_text[_slots_text.index("["):_slots_text.rindex("]") + 1])
 PAGE_PATH = {"home": "/", "photography": "/photography/", "ai-work": "/ai-work/", "360": "/360/"}
@@ -208,14 +212,17 @@ def tour_problems(built):
     want_ids = [f"360-{t}" for t in TOURS]
     if [s["id"] for s in SLOTS if s["page"] == "360"] != want_ids:
         probs.append(f"360 slots {[s['id'] for s in SLOTS if s['page'] == '360']} != {want_ids}")
-    tiles = re.findall(r'<article class="tour[^"]*">.*?</article>', tours, re.S)
-    if len(tiles) != len(TOURS):
-        probs.append(f"{len(tiles)} tiles on /360/, want {len(TOURS)}")
-    buttons = re.findall(r'<a class="link tour-open" href="([^"]*)" target="_blank" rel="noopener"[^>]*>Open interactive 360', tours)
+    # The first tour leads the page; the other seven are grid tiles. Each picture is its own slot.
+    tiles = re.findall(r'<figure (?:data-slot="([^"]+)" )?class="fig tour-fig[^"]*"', tours)
+    if tiles != want_ids:
+        probs.append(f"360 pictures {tiles} != one slot per tour in order {want_ids}")
+    opens = r'href="([^"]*)" target="_blank" rel="noopener" aria-label="Open interactive 360: [^"]+ \(opens in a new tab\)"'
+    buttons = re.findall(r'<a class="link tour-open" ' + opens + r'>Open interactive 360', tours)
     if buttons != [TOUR_URL.format(t) for t in TOURS]:
         probs.append(f"360 buttons {buttons} != direct tour URLs in order")
-    if [re.search(r'data-slot="([^"]+)"', t).group(1) if 'data-slot="' in t else None for t in tiles] != want_ids:
-        probs.append("a 360 tile is not its own slot, in order")
+    pictures = re.findall(r'<a class="tour-media" ' + opens + r'><div class="slot-frame"><img ', tours)
+    if pictures != buttons:
+        probs.append(f"360 pictures link to {pictures}, want the same tour URLs as the buttons")
     for f in built:
         text = f.read_text(encoding="utf-8")
         if re.search(r'href="https?://(?:www\.)?terrygates360\.com/?"', text):
@@ -236,6 +243,21 @@ def tour_problems(built):
     return probs
 
 
+FOOT_LINKS = re.compile(r'<p class="foot-links"><a class="link" href="https://www\.instagram\.com/terrygates/" rel="noopener">Instagram @terrygates</a>'
+                        r'<a class="link" href="((?:\.\./)?)about/#contact">Contact</a></p>')
+
+
+def footer_problems(files):
+    """Every page and the 404 has a Contact link right after Instagram in the footer, page-relative to About #contact."""
+    probs = []
+    for f in files:
+        m = FOOT_LINKS.search(f.read_text(encoding="utf-8"))
+        want = "" if f.parent == ROOT else "../"
+        if not m or m.group(1) != want:
+            probs.append(f"footer Contact link missing or not {want}about/#contact in {f.relative_to(ROOT)}")
+    return probs
+
+
 def static_checks():
     """Config shape, no trace of ai-08 (the bathhouse still), no root-relative URLs."""
     probs = []
@@ -252,8 +274,8 @@ def static_checks():
             if fr is not None:
                 probs.append(f"slot {s['id']} should stay a still")
             continue
-        if not fr or fr.get("dir") != f"media/frames/{s['id']}/" or fr.get("variants") != [720, 1280] or not 48 <= fr.get("count", 0) <= 90:
-            probs.append(f"slot {s['id']}: frames {fr} must be media/frames/<id>/ with 48-90 frames at 720 and 1280")
+        if not fr or fr.get("dir") != f"media/frames/{s['id']}/" or fr.get("variants") != [720, 1280] or fr.get("count") not in FRAME_COUNTS:
+            probs.append(f"slot {s['id']}: frames {fr} must be media/frames/<id>/ with {'/'.join(map(str, FRAME_COUNTS))} frames at 720 and 1280")
             continue
         for w in fr["variants"]:
             have = sorted(f.name for f in (ROOT / fr["dir"] / str(w)).glob("*.webp"))
@@ -289,6 +311,7 @@ def static_checks():
     probs += contact_problems(built)
     probs += nude_problems(built)
     probs += tour_problems(built)
+    probs += footer_problems(built + [ROOT / "404.html"])
     older = sorted(set(OLDER_ART.findall((ROOT / "ai-work" / "index.html").read_text(encoding="utf-8"))))
     scrubbed = [s["id"] for s in SLOTS if s.get("frames")]
     print(f"{'PASS' if not probs else 'FAIL'} static: 14 slots in config (8 on /360/), {len(scrubbed)} scroll-scrubbed with complete frame sets, ai-pool a still, no loop-04 slot, no ai-08/bathhouse in pages, assets or media; studio-07 file and every reference gone; "
@@ -296,7 +319,8 @@ def static_checks():
           "contact address absent from every text file, About #contact holds the only spot; "
           f"new nudes {sorted(NUDES_NEW)} and pending {sorted(NUDES_EXISTING)} on AI Work only, "
           f"boots-bw in older-09's grid spot, older-09 nowhere, older-10 only as ai-pool, dropped N03/05/06/09/10/24/25 nowhere; "
-          f"/360/ has {len(TOURS)} tiles and slots in order with direct tour buttons, 360 nav after AI Work everywhere, no Matrix")
+          f"/360/ has {len(TOURS)} pictures and slots in order, each picture and button opening its tour, 360 nav after AI Work everywhere, no Matrix; "
+          "footer Contact link after Instagram on every page and the 404")
     print(f"     Distorted Beauty / older AI art on /ai-work/ ({len(older)}): {' '.join(older)}")
     for pr in probs[:12]:
         print("    -", pr)
@@ -310,7 +334,7 @@ SCRUB_STATE = """f => { const c = f.querySelector('canvas.slot-canvas'); const i
           opacity: c ? getComputedStyle(c).opacity : null, live: f.classList.contains('slot-live'),
           still: i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().height > 10}; }"""
 # The slot's own scrub trigger: its exact start/end scroll positions, as ScrollTrigger computed them.
-SCRUB_TRIGGER = "f => ScrollTrigger.getAll().find(t => t.trigger === f && t.vars.end === 'bottom top')"
+SCRUB_TRIGGER = "f => ScrollTrigger.getAll().find(t => t.trigger === f && t.vars.end === 'clamp(bottom top)')"
 
 
 def scroll_to_progress(page, sel, p):
@@ -406,6 +430,7 @@ def frame_bytes(browser, w, slot_id):
     page.goto(BASE + path, wait_until="load")
     sel = f'[data-slot="{slot_id}"]'
     page.eval_on_selector(sel, "f => f.scrollIntoView({block: 'center'})")
+    page.mouse.wheel(0, 1)
     page.wait_for_function("sel => { const c = document.querySelector(sel + ' canvas.slot-canvas'); return c && +c.dataset.loaded === +c.dataset.count; }",
                            arg=sel, timeout=30000)
     page.wait_for_timeout(500)
@@ -418,7 +443,7 @@ def link_checks(browser):
     ctx = browser.new_context()
     page = ctx.new_page()
     probs, checked = [], set()
-    for path in PAGES:
+    for path in PAGES + [NOT_FOUND]:
         page.goto(BASE + path, wait_until="domcontentloaded")
         hrefs = page.eval_on_selector_all("a[href]", "as => as.map(a => a.href)")
         for href in hrefs:
@@ -433,7 +458,7 @@ def link_checks(browser):
             if status != 200:
                 probs.append(f"{path}: {href} -> {status}")
     ctx.close()
-    print(f"{'PASS' if not probs else 'FAIL'} internal links: {len(checked)} unique URLs from {len(PAGES)} pages all load under {BASE}/")
+    print(f"{'PASS' if not probs else 'FAIL'} internal links: {len(checked)} unique URLs from {len(PAGES)} pages and the 404 all load under {BASE}/")
     for pr in probs[:8]:
         print("    -", pr)
     return bool(probs)
@@ -525,6 +550,113 @@ def contact_checks(browser):
     print(f"{'PASS' if not probs else 'FAIL'} contact email: one visible mailto in About #contact at 390 and 1440, none on other pages; "
           f"no-JS shows '{EMAIL_FALLBACK}' and no address")
     for pr in probs[:8]:
+        print("    -", pr)
+    return bool(probs)
+
+
+HIT_HEIGHTS = r"""() => {
+  const out = [];
+  const els = [...document.querySelectorAll('a, button')].filter(e => {
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !e.classList.contains('skip');
+  });
+  for (const e of els) {
+    const r0 = e.getBoundingClientRect();
+    scrollTo({top: r0.top + scrollY - innerHeight / 2 + r0.height / 2, behavior: 'instant'});
+    const r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const own = y => { const t = document.elementFromPoint(cx, y), a = t && t.closest('a, button'); return a === e || (a && e.contains(a)); };
+    let up = 0, down = 0;
+    for (let d = 1; d < 60 && own(cy - d); d++) up = d;
+    for (let d = 1; d < 60 && own(cy + d); d++) down = d;
+    out.push({t: (e.innerText.trim().replace(/\s+/g, ' ') || e.getAttribute('aria-label') || '[img]').slice(0, 28), h: up + down + 1});
+  }
+  return out;
+}"""
+LEAD_SHARE = """() => { const r = document.querySelector('main img').getBoundingClientRect();
+  const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)), h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+  return w * h / (innerWidth * innerHeight); }"""
+
+
+def tap_checks(browser):
+    """At 390 every link and button owns a band at least 44px tall through its centre, probed with elementFromPoint."""
+    probs, mins = [], []
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    page = ctx.new_page()
+    for path in PAGES + [NOT_FOUND]:
+        page.goto(BASE + path, wait_until="load")
+        scroll_through(page)  # captions (and their Pause buttons) are revealed on the way down
+        rows = page.evaluate(HIT_HEIGHTS)
+        low = [f"{r['t']!r} {r['h']}px" for r in rows if r["h"] < 44]
+        mins.append(f"{path} {min(r['h'] for r in rows)}px/{len(rows)}")
+        if low:
+            probs.append(f"{path}: {', '.join(low[:6])}")
+    ctx.close()
+    print(f"{'PASS' if not probs else 'FAIL'} tap areas at 390, smallest band per page (links checked): {'; '.join(mins)}")
+    for pr in probs[:8]:
+        print("    -", pr)
+    return bool(probs)
+
+
+def lead_checks(browser):
+    """The first image fills at least 45% of the first screen at 390x844 and 1440x900 on every page."""
+    probs, shares = [], []
+    for w, h in ((390, 844), (1440, 900)):
+        ctx = browser.new_context(viewport={"width": w, "height": h})
+        page = ctx.new_page()
+        for path in PAGES:
+            page.goto(BASE + path, wait_until="load")
+            share = page.evaluate(LEAD_SHARE)
+            shares.append(f"{path} {w} {share:.2f}")
+            if share < 0.45:
+                probs.append(f"{path} at {w}: first image fills {share:.2f} of the first screen")
+        ctx.close()
+    print(f"{'PASS' if not probs else 'FAIL'} lead image share of the first screen (min 0.45): {'; '.join(shares)}")
+    for pr in probs[:8]:
+        print("    -", pr)
+    return bool(probs)
+
+
+def tour_media_checks(browser):
+    """On /360/ each tour picture (still and scrub canvas) sits inside a link to the same tour as its button."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    page.goto(BASE + "/360/", wait_until="load")
+    pairs = page.evaluate("""() => { const opens = [...document.querySelectorAll('a.tour-open')];
+      return [...document.querySelectorAll('.tour-fig')].map((f, i) => { const a = f.querySelector('.slot-frame img').closest('a'), b = opens[i];
+        return {pic: a && [a.href, a.target, a.rel, a.getAttribute('aria-label')], button: b && [b.href, b.target, b.rel, b.getAttribute('aria-label')],
+                wrapsFrame: !!(a && a.contains(f.querySelector('.slot-frame')))}; }); }""")
+    ctx.close()
+    probs = [f"picture {i + 1}: {p['pic']} vs button {p['button']}" for i, p in enumerate(pairs) if not p["pic"] or p["pic"] != p["button"] or not p["wrapsFrame"]]
+    if len(pairs) != len(TOURS):
+        probs.append(f"{len(pairs)} tour pictures, want {len(TOURS)}")
+    print(f"{'PASS' if not probs else 'FAIL'} 360: all {len(pairs)} pictures (still and canvas) open the same tour URL, target, rel and name as their buttons")
+    for pr in probs[:8]:
+        print("    -", pr)
+    return bool(probs)
+
+
+def not_found_checks(browser):
+    """The 404 page loads in the site's style with its header, footer and links, and logs no errors, at 390 and 1440."""
+    probs = []
+    for w in (390, 1440):
+        ctx = browser.new_context(viewport={"width": w, "height": 900 if w > 600 else 844})
+        page = ctx.new_page()
+        errors = []
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("response", lambda r: r.status >= 400 and errors.append(f"{r.status} {r.url}"))
+        page.goto(BASE + NOT_FOUND, wait_until="load")
+        st = page.evaluate("""() => ({bg: getComputedStyle(document.documentElement).backgroundColor, font: getComputedStyle(document.querySelector('h1')).fontFamily,
+          h1: document.querySelector('h1').innerText.replace(/\\s+/g, ' '), header: !!document.querySelector('header.site-header nav'),
+          footer: !!document.querySelector('footer .foot-links'), links: [...document.querySelectorAll('main a')].map(a => a.textContent.trim()),
+          oldCss: [...document.styleSheets].some(s => (s.href || '').includes('css/site.css'))})""")
+        ctx.close()
+        want_links = ["Back to home", "Photography", "AI Work", "360", "About"]
+        if (errors or st["bg"] != "rgb(249, 249, 247)" or "Instrument Serif" not in st["font"] or st["h1"].lower() != "that page doesn't exist."
+                or not st["header"] or not st["footer"] or st["links"] != want_links or st["oldCss"]):
+            probs.append(f"404 at {w}: {st} errors {errors[:3]}")
+    print(f"{'PASS' if not probs else 'FAIL'} 404: cream paper.css page with header, footer and links {' / '.join(['Back to home', 'Photography', 'AI Work', '360', 'About'])}, 0 console errors at 390 and 1440")
+    for pr in probs[:4]:
         print("    -", pr)
     return bool(probs)
 
@@ -650,6 +782,10 @@ def run():
         failures += link_checks(browser)
         failures += contact_checks(browser)
         failures += tour_checks(browser)
+        failures += tour_media_checks(browser)
+        failures += tap_checks(browser)
+        failures += lead_checks(browser)
+        failures += not_found_checks(browser)
         for path in ("/", "/ai-work/", "/360/"):
             failures += first_load_check(browser, path)
         browser.close()
