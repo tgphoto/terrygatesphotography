@@ -256,6 +256,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .fig--thumb .cap-title, .fig--thumb .cap-rule, .fig--thumb .cap-year { display: none; }
 .foot-text { max-width: 320px; color: var(--muted); }
 .foot-text p { margin: 0 0 10px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .foot-rule { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--hair); }
 @media (min-width: 768px) {
   .foot-grid { grid-template-columns: 1fr 320px; align-items: end; gap: 60px; }
