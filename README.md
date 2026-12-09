@@ -37,31 +37,31 @@ Fourteen photos on the redesigned pages are slots, listed in `assets/slots.js`. 
 
 | Slot id | Page | Image (poster) | Frames |
 |---|---|---|---|
-| `home-studio` | `home` | `studio-04` | 72 |
-| `home-lifestyle` | `home` | `lifestyle-23` | 72 |
-| `photo-coral` | `photography` | `studio-11` | 48 |
-| `photo-portrait` | `photography` | `studio-08` | 72 |
-| `photo-gown` | `photography` | `lifestyle-21` | 72 |
+| `home-studio` | `home` | `studio-04` | 36 |
+| `home-lifestyle` | `home` | `lifestyle-23` | 36 |
+| `photo-coral` | `photography` | `studio-11` | 24 |
+| `photo-portrait` | `photography` | `studio-08` | 36 |
+| `photo-gown` | `photography` | `lifestyle-21` | 36 |
 | `ai-pool` | `ai-work` | `older-10` | none (still) |
-| `360-freetown` | `360` | `360-freetown` | 48 |
-| `360-vsing` | `360` | `360-vsing` | 72 |
-| `360-vf` | `360` | `360-vf` | 48 |
-| `360-smt` | `360` | `360-smt` | 60 |
-| `360-j360` | `360` | `360-j360` | 60 |
-| `360-mf1` | `360` | `360-mf1` | 72 |
-| `360-anubis` | `360` | `360-anubis` | 48 |
-| `360-10b` | `360` | `360-10b` | 48 |
+| `360-freetown` | `360` | `360-freetown` | 24 |
+| `360-vsing` | `360` | `360-vsing` | 36 |
+| `360-vf` | `360` | `360-vf` | 24 |
+| `360-smt` | `360` | `360-smt` | 24 |
+| `360-j360` | `360` | `360-j360` | 24 |
+| `360-mf1` | `360` | `360-mf1` | 36 |
+| `360-anubis` | `360` | `360-anubis` | 24 |
+| `360-10b` | `360` | `360-10b` | 24 |
 
 ### How it works
 
 The motion is an image sequence drawn on a `<canvas>` laid over the photo, which stays as the poster. GSAP ScrollTrigger maps the slot's scroll progress to a frame. Each slot scrubs over its natural trip through the screen, from its top entering at the bottom to its bottom leaving at the top, which is about one and a half screens of scrolling. Slots are not pinned, so the collage, board and grid layouts keep their shape and the motion runs for as long as the slot is visible.
 
-Frames start loading only after the page has loaded, four at a time. When a slot comes within a screen of the viewport it fetches every eighth frame, so a rough scrub is ready as soon as it scrolls in; once it is on screen the rest follow, ahead of other slots' frames. Phones get the 720-pixel frames and wider screens the 1280-pixel ones. The canvas sits exactly over the photo, so nothing shifts.
+Frames start loading only after the page has loaded and the visitor has scrolled, four at a time. When a slot comes within a screen of the viewport it fetches every eighth frame, so a rough scrub is ready as soon as it scrolls in; once it is on screen the rest follow, ahead of other slots' frames. Phones get the 720-pixel frames and wider screens the 1280-pixel ones. The canvas sits exactly over the photo, so nothing shifts.
 
 ### Adding or replacing a clip
 
-1. Make the frames: `python3 tools/make_frames.py <slot-id> <clip.mp4>`. It writes `media/frames/<slot-id>/720/` and `media/frames/<slot-id>/1280/` (`f001.webp`, `f002.webp`, ...). It keeps as many frames as fit (72, 60 or 48) at WebP quality 48 or better, within 2.4 MB for the 720 set and 5 MB for the 1280 set, and prints the sizes and the config entry.
-2. Paste the printed entry into that slot in `assets/slots.js`, for example `"frames": {"dir": "media/frames/home-studio/", "count": 72, "variants": [720, 1280]}`. Write `dir` relative to the site root, with no leading slash, so it works on every page and on a preview served from a sub-path. `count` is the number of frames and `variants` the widths on disk. Use `"frames": null` for a still.
+1. Make the frames: `python3 tools/make_frames.py <slot-id> <clip.mp4>`. It writes `media/frames/<slot-id>/720/` and `media/frames/<slot-id>/1280/` (`f001.webp`, `f002.webp`, ...). It keeps as many frames as fit (36, 30 or 24) at WebP quality 48 or better, within 1 MB for the 720 set and 2.2 MB for the 1280 set, and prints the sizes and the config entry. The player draws the nearest frame, so the motion keeps pace with the scroll even with fewer frames. The source clips are not kept in the site: the 360 clips are in `build-notes/incoming/360clips/`, and the five photo clips can be restored from git history (`git show cfe2e49:media/slots/<slot-id>.mp4`).
+2. Paste the printed entry into that slot in `assets/slots.js`, for example `"frames": {"dir": "media/frames/home-studio/", "count": 36, "variants": [720, 1280]}`. Write `dir` relative to the site root, with no leading slash, so it works on every page and on a preview served from a sub-path. `count` is the number of frames and `variants` the widths on disk. Use `"frames": null` for a still.
 3. If you change which photo a slot uses, rebuild the pages with `python3 tools/build_pages.py`. The build stops if a slot's image is not on its page.
 
 Keep the motion true to the slot's caption tag: a PHOTO slot needs camera footage, and only an AI slot can take AI motion.
@@ -75,4 +75,4 @@ The photo is always the poster and the fallback. The page keeps it when:
 - the connection is slow (Save-Data on, or 2G or 3G),
 - any frame fails to load.
 
-Tests can override a slot's frames without editing the file by setting `window.__slotOverrides = {"slot-id": {"dir": "...", "count": 72, "variants": [720, 1280]}}` (or `null`) before the page loads. The canvas exposes `data-frame` (the frame on screen), `data-loaded` and `data-count`. `tools/verify_pages.py` uses both.
+Tests can override a slot's frames without editing the file by setting `window.__slotOverrides = {"slot-id": {"dir": "...", "count": 36, "variants": [720, 1280]}}` (or `null`) before the page loads. The canvas exposes `data-frame` (the frame on screen), `data-loaded` and `data-count`. `tools/verify_pages.py` uses both.

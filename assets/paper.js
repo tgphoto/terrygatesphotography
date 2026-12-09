@@ -115,8 +115,8 @@
   // stopping freezes it. Each slot scrubs over its natural travel through the viewport (its top
   // entering at the bottom to its bottom leaving at the top) instead of pinning, so the collage and
   // grid layouts keep their shape and the motion runs for as long as the slot is visible.
-  // The still is the poster and the fallback. Frames start loading only after the page has loaded,
-  // four at a time: within a screen of the viewport a slot fetches every 8th frame, so a rough
+  // The still is the poster and the fallback. Frames start loading only once the page has loaded and
+  // the visitor has scrolled, so a slot already on screen costs nothing until it can move; four at a time: within a screen of the viewport a slot fetches every 8th frame, so a rough
   // scrub is ready when it arrives; once it is on screen the rest follow, ahead of other slots'.
   // Any missing frame drops the slot back to its still.
   var conn = navigator.connection;
@@ -212,7 +212,9 @@
       if (!drawQueued) { drawQueued = true; requestAnimationFrame(draw); }
     }
     function track(self) { progress = self.progress; queueDraw(); }
-    var trigger = ScrollTrigger.create({ trigger: fig, start: 'top bottom', end: 'bottom top', onUpdate: track, onRefresh: track });
+    // clamp() keeps the range on the page, so a slot already on screen at the top (a lead image) or
+    // still on screen at the very bottom plays its whole clip.
+    var trigger = ScrollTrigger.create({ trigger: fig, start: 'clamp(top bottom)', end: 'clamp(bottom top)', onUpdate: track, onRefresh: track });
     function job(i) { return { slot: state, i: i, url: dir + 'f' + ('00' + (i + 1)).slice(-3) + '.webp' }; }
     function watch(margin, onEnter) {
       var io = new IntersectionObserver(function (entries) {
@@ -232,8 +234,9 @@
         queue.unshift.apply(queue, rest.filter(function (i) { return i !== frames.count - 1; }).map(job));
       });
     }
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start);
+    function onFirstScroll() { window.addEventListener('scroll', start, { once: true, passive: true }); }
+    if (document.readyState === 'complete') onFirstScroll();
+    else window.addEventListener('load', onFirstScroll);
   });
 
   window.addEventListener('load', function () { ScrollTrigger.refresh(); });

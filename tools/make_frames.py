@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Extract a scroll-scrub image sequence from a clip.
 
-Usage: python3 tools/make_frames.py <slot-id> <clip.mp4> [--count 72]
+Usage: python3 tools/make_frames.py <slot-id> <clip.mp4> [--count 36]
 
 Writes media/frames/<slot-id>/<width>/f001.webp ... for widths 720 (phones) and 1280 (desktop).
-Uses the most frames (72, 60 or 48) at which both variants fit their byte budgets at WebP quality
-48 or better, then the best quality that fits. Prints the per-variant totals and
+Uses the most frames (36, 30 or 24) at which both variants fit their byte budgets at WebP quality
+48 or better, then the best quality that fits. The player draws the nearest frame, so 36 frames
+over a scroll of about two screens still reads as motion. Prints the per-variant totals and
 the "frames" entry to paste into that slot in assets/slots.js.
 """
 import argparse
@@ -19,9 +20,9 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-VARIANTS = {720: 2_400_000, 1280: 5_000_000}  # width -> byte budget for the whole sequence
+VARIANTS = {720: 1_000_000, 1280: 2_200_000}  # width -> byte budget for the whole sequence
 QUALITIES = (72, 64, 56, 48)   # below 48 the frames visibly band and smear
-COUNTS = (72, 60, 48)          # drop frames before dropping quality
+COUNTS = (36, 30, 24)          # drop frames before dropping quality
 
 
 def extract(clip, count, tmp):
@@ -62,7 +63,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("slot_id")
     ap.add_argument("clip", type=Path)
-    ap.add_argument("--count", type=int, default=72)
+    ap.add_argument("--count", type=int, default=COUNTS[0])
     args = ap.parse_args()
     base = ROOT / "media" / "frames" / args.slot_id
     with tempfile.TemporaryDirectory() as t:
