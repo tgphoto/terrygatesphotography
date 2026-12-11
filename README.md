@@ -25,11 +25,17 @@ Example line for a lifestyle photograph:
 The redesigned 360 page (`360/index.html`) is built by `tools/build_pages.py` from its `TOURS` list.
 
 1. Save the tour's poster still as `media/360/360-<tour>.jpg`, where `<tour>` is the folder in the tour address (`https://terrygates360.com/<tour>/`).
-2. Add a line to `TOURS` in `tools/build_pages.py`: tour, client, title, year, an optional note, and a short description of the picture. Put `[client]` or `[year]` where no source gives the fact.
+2. Add a line to `TOURS` in `tools/build_pages.py`: tour, client, title, year, an optional note, and a short description of the picture. Put `None` where no source gives the fact; the page leaves it out.
 3. Make its scroll frames with `python3 tools/make_frames.py 360-<tour> <clip.mp4>` and add a slot to `assets/slots.js`: `{"id": "360-<tour>", "page": "360", "image": "360-<tour>", "frames": <the printed entry>}` (see "Scroll-scrub slots").
 4. Run `python3 tools/build_pages.py`.
 
 Each tile links straight to its tour page and opens it in a new tab. Never link the bare `https://terrygates360.com/`: its home page is broken. The grid fills evenly with a ninth tile, but none is planned.
+
+## Page titles, descriptions and share cards
+
+`tools/build_pages.py` writes each page's head: the title (`<page> — Terry Gates`; home keeps its tagline), a meta description, the canonical address, and the Open Graph and Twitter card tags. The share picture is the page's lead image at its largest web size, as an absolute address on terrygatesphotography.com. Change a description or share picture in that page's `page(...)` call, then rebuild.
+
+The icons are `favicon.svg`, with `favicon-32.png` and `apple-touch-icon.png` (180 pixels) made from it. After changing `favicon.svg`, run `python3 tools/make_icons.py`.
 
 ## Scroll-scrub slots
 
@@ -63,6 +69,7 @@ Frames start loading only after the page has loaded and the visitor has scrolled
 1. Make the frames: `python3 tools/make_frames.py <slot-id> <clip.mp4>`. It writes one folder per width in the slot's profile, `media/frames/<slot-id>/<width>/` (`f001.webp`, `f002.webp`, ...), and removes widths the profile no longer has. Home and Photography slots get 720 and 1280 (36, 30 or 24 frames, within 1 MB and 2.2 MB); 360 slots get 480, 640 and 960 (24, 20 or 16 frames, within 0.4, 0.56 and 1.3 MB), because eight of them share one page. It keeps as many frames as fit at WebP quality 48 or better and prints the sizes and the config entry. The player draws the nearest frame, so the motion keeps pace with the scroll even with fewer frames. The source clips are not kept in the site: the 360 clips are in `build-notes/incoming/360clips/`, and the five photo clips can be restored from git history (`git show cfe2e49:media/slots/<slot-id>.mp4`).
 2. Paste the printed entry into that slot in `assets/slots.js`, for example `"frames": {"dir": "media/frames/home-studio/", "count": 36, "variants": [720, 1280]}`. Write `dir` relative to the site root, with no leading slash, so it works on every page and on a preview served from a sub-path. `count` is the number of frames and `variants` the widths on disk. Use `"frames": null` for a still.
 3. If you change which photo a slot uses, rebuild the pages with `python3 tools/build_pages.py`. The build stops if a slot's image is not on its page.
+4. Where a cropped slot cuts off the subject, give it a `focus`: the point to keep in view as `[x, y]` fractions of the picture, such as `"focus": [0.5, 0.08]` for `home-studio`, which keeps the model's head in the lead image. The build writes it as the still's `object-position`, and the player crops each frame at the same point. Rebuild after changing it.
 
 Keep the motion true to the slot's caption tag: a PHOTO slot needs camera footage, and only an AI slot can take AI motion.
 

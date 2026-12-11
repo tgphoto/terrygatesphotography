@@ -137,7 +137,7 @@ for key, credit, title, alt in ARCHIVE_EXTRA:
     MEDIA[key] = (f"media/older/{key}.jpg", AI, f"{credit} — {title}", alt, None)
 
 # 360 tours, Gates's eight favourites in his order (PA, Dec 8, 10:56 AM). Titles and years come from
-# ai-portfolio/360/inventory.md; [client] and [year] mark facts no source gives. Posters are PA's
+# ai-portfolio/360/inventory.md; None marks a fact no source gives, and it is left out. Posters are PA's
 # stills from the scroll clips (Dec 8, 12:29 PM).
 TOURS = [
     # tour, client, title, year, note, alt
@@ -145,17 +145,17 @@ TOURS = [
      "models in patterned looks across a white-walled loft studio"),
     ("vsing", "Vogue Singapore", "Virtual Vanity", "2021", None,
      "models in red and pink looks in a bright studio dressed with Vogue graphics"),
-    ("vf", "Vanity Fair", "Hollywood", "[year]", None,
+    ("vf", "Vanity Fair", "Hollywood", None, None,
      "models in white and cream looks around a concrete loft staircase"),
-    ("smt", "[client]", "St Moritz", "[year]", None,
+    ("smt", None, "St Moritz", None, None,
      "models in pastel looks on a snowy rock ledge below jagged peaks"),
-    ("j360", "[client]", "J360", "[year]", None,
+    ("j360", None, "J360", None, None,
      "models in striped knits lounging in a wood-panelled room"),
     ("mf1", "Madame Figaro", None, "2016", None,
      "models in white looks in a white living room"),
-    ("anubis", "[client]", "Anubis", "[year]", None,
+    ("anubis", None, "Anubis", None, None,
      "models in dark coats on red desert rock carved with sphinx heads"),
-    ("10b", "[client]", "10B", "[year]", None,
+    ("10b", None, "10B", None, None,
      "models in black leather and lingerie in a gold-lit bar"),
 ]
 TOUR_URL = "https://terrygates360.com/{}/"
@@ -205,7 +205,7 @@ def fig(key, cls="", style="", sizes="(min-width: 768px) 30vw, 90vw", eager=Fals
         poster = rel[:-4] + ".jpg"
         pw, ph = Image.open(ROOT / poster).size
         loop = ('<span class="cap-loop"><i class="loop-dot" aria-hidden="true"></i>Loop</span>'
-                '<button class="loop-toggle" type="button" aria-pressed="false">Pause</button>')
+                '<button class="loop-toggle" type="button">Pause</button>')
         return (f'<figure class="fig fig--loop {cls}"{attrs}{data}>'
                 f'<div class="loop-frame"><video class="loop" muted loop playsinline preload="none" poster="~/{poster}" '
                 f'width="{pw}" height="{ph}" aria-label="{E(alt)}"><source src="~/{rel}" type="video/mp4"></video></div>'
@@ -231,20 +231,47 @@ NAV = [
 ]
 FONTS = ("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Libre+Franklin&"
          "family=Monsieur+La+Doulaise&family=Open+Sans:wght@300;400&display=swap")
-DESCRIPTION = ("Terry Gates, AI creative director, art director and fashion and beauty photographer in Las Vegas. "
-               "Photography and generative AI work, kept in separate sections.")
+SITE = "https://terrygatesphotography.com"
 
 
-def head(title, path):
+def page_title(name):
+    """Every page but home is titled "<name> — Terry Gates"."""
+    return f"{name} — Terry Gates"
+
+
+def share_tags(title_text, description, url, key):
+    """Open Graph and Twitter card tags; the image is the page's lead picture at its largest web size."""
+    rel, _, _, alt, _ = MEDIA[key]
+    variants, ow, oh = web_variants(rel)
+    src, w = max(variants, key=lambda v: v[1])
+    return f"""<meta property="og:type" content="website">
+<meta property="og:site_name" content="Terry Gates">
+<meta property="og:title" content="{E(title_text)}">
+<meta property="og:description" content="{E(description)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITE}/{src.removeprefix("~/")}">
+<meta property="og:image:width" content="{w}">
+<meta property="og:image:height" content="{round(oh * w / ow)}">
+<meta property="og:image:alt" content="{E(alt)}">
+<meta name="twitter:card" content="summary_large_image">
+"""
+
+
+def head(title_text, path, description, share_key):
+    url = SITE + path
+    share = share_tags(title_text, description, url, share_key) if share_key else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{E(title)}</title>
-<meta name="description" content="{E(DESCRIPTION)}">
-<link rel="canonical" href="https://terrygatesphotography.com{path}">
-<link rel="icon" href="~/favicon.svg">
+<title>{E(title_text)}</title>
+<meta name="description" content="{E(description)}">
+<link rel="canonical" href="{url}">
+{share}<link rel="icon" href="~/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="~/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="~/apple-touch-icon.png">
+<meta name="theme-color" content="#f9f9f7">
 <script>(function(){{var q=new URLSearchParams(location.search),r=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!q.has('static')&&!r){{var d=document.documentElement;d.classList.add('motion');setTimeout(function(){{if(!d.classList.contains('motion-ready'))d.classList.remove('motion')}},2500)}}}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -334,6 +361,9 @@ def mark_slots(current, main):
             raise SystemExit(f'slot {slot["id"]}: no figure with {slot["image"]} on {current}')
         fig_html = match.group(0)
         fig_html = fig_html.replace("<figure ", f'<figure data-slot="{slot["id"]}" ', 1)
+        if "focus" in slot:
+            fx, fy = slot["focus"]
+            fig_html = fig_html.replace("<img ", f'<img style="object-position:{fx * 100:g}% {fy * 100:g}%" ', 1)
         fig_html = re.sub(r"(<img [^>]*>)", r'<div class="slot-frame">\1</div>', fig_html, count=1)
         main = main[:match.start()] + fig_html + main[match.end():]
     return main
@@ -345,9 +375,9 @@ def relative_urls(path, text):
     return text.replace('"~/"', f'"{root or "./"}"').replace("~/", root)
 
 
-def page(path, title, current, main):
+def page(path, title_text, current, main, description, share_key=None):
     main = mark_slots(current, main)
-    return relative_urls(path, f"{head(title, path)}\n<div id=\"top\"></div>\n{header(current)}\n<main id=\"main\">\n{main}\n</main>\n{footer(current)}")
+    return relative_urls(path, f"{head(title_text, path, description, share_key)}\n<div id=\"top\"></div>\n{header(current)}\n<main id=\"main\">\n{main}\n</main>\n{footer(current)}")
 
 
 # ---------- pages ----------
@@ -376,16 +406,17 @@ def lead_fig(key):
 def home():
     collage = [
         # key, desktop x/top/width (% of box), phone x/top/width, classes, parallax, eager
-        ("studio-06", "--x:0%;--t:8%;--w:21%;--px:0%;--pt:0%;--pw:50%", "cap-top-p", "-0.6", True),
-        ("ai-14", "--x:15.5%;--t:0%;--w:10.5%;--px:8%;--pt:52%;--pw:40%", "cap-top-d cap-top-p", "-0.3", False),
-        ("studio-02", "--x:13%;--t:58%;--w:13%;--px:44%;--pt:63%;--pw:44%", "", "0.4", False),
-        ("studio-09", "--x:43%;--t:74%;--w:12%", "d-only", "0.3", False),
-        ("ai-05", "--x:72%;--t:20%;--w:17%;--px:42%;--pt:15%;--pw:50%", "", "-0.4", True),
-        ("ai-06", "--x:86%;--t:7%;--w:13.5%", "d-only cap-top-d", "0.5", False),
-        ("lifestyle-21", "--x:79%;--t:64%;--w:15%", "d-only", "0.2", False),
+        # Desktop figures are 1.4x their first size; x is rescaled as x*(100-w*1.4)/(100-w) to stay in the box.
+        ("studio-06", "--x:0%;--t:7.6%;--w:29.4%;--px:0%;--pt:0%;--pw:50%", "cap-top-p", "-0.6", True),
+        ("ai-14", "--x:14.77%;--t:0%;--w:14.7%;--px:8%;--pt:52%;--pw:40%", "cap-top-d cap-top-p", "-0.3", False),
+        ("studio-02", "--x:12.22%;--t:55.1%;--w:18.2%;--px:44%;--pt:63%;--pw:44%", "", "0.4", False),
+        ("studio-09", "--x:40.65%;--t:70.3%;--w:16.8%", "d-only", "0.3", False),
+        ("ai-05", "--x:66.1%;--t:19%;--w:23.8%;--px:42%;--pt:15%;--pw:50%", "", "-0.4", True),
+        ("ai-06", "--x:80.63%;--t:6.65%;--w:18.9%", "d-only cap-top-d", "0.5", False),
+        ("lifestyle-21", "--x:73.42%;--t:60.8%;--w:21%", "d-only", "0.2", False),
     ]
     figs = "".join(
-        fig(k, f"hero-fig {extra}", style, sizes="(min-width: 768px) 20vw, 48vw", eager=eager, speed=speed, deal=True)
+        fig(k, f"hero-fig {extra}", style, sizes="(min-width: 960px) 28vw, (min-width: 768px) 20vw, 48vw", eager=eager, speed=speed, deal=True)
         for k, style, extra, speed, eager in collage)
     main = f"""{lead(["Fashion and beauty,", "made with a camera", "and with machines."], lead_fig("studio-04"),
           copy_extra='<p class="micro">AI Creative Director · Art Director · Fashion and Beauty</p>')}
@@ -445,8 +476,15 @@ def home():
     {''.join(plate(k) for k in ("plate-01", "plate-09", "plate-13"))}
   </div>
   <p class="more"><a class="link" href="~/ai-work/#distorted-beauty">See the series</a></p>
+</section>
+
+<section class="band wrap cta" aria-labelledby="cta-title">
+  <h2 class="display" id="cta-title">{lines("Have a shoot or", "a campaign in mind?")}</h2>
+  <a class="button" href="~/about/#contact">Get in touch</a>
 </section>"""
-    return page("/", "Terry Gates — AI Creative Director, Art Director, Fashion and Beauty", "home", main)
+    return page("/", "Terry Gates — AI Creative Director, Art Director, Fashion and Beauty", "home", main,
+                "Terry Gates, AI creative director, art director and fashion and beauty photographer in Las Vegas. "
+                "Photography and generative AI work, kept in separate sections.", "studio-04")
 
 
 def plate(key, sizes="(min-width: 768px) 300px, 42vw"):
@@ -523,7 +561,9 @@ def photography():
     <p class="links"><a class="link" href="~/ai-work/">Next: AI Work</a></p></div>
   </div>
 </section>"""
-    return page("/photography/", "Photography — Terry Gates", "photography", main)
+    return page("/photography/", page_title("Photography"), "photography", main,
+                "Fashion, beauty and lifestyle photography by Terry Gates, lit and art directed on set: "
+                "studio, lifestyle and event work.", "studio-11")
 
 
 CREDITS_AI = [
@@ -617,14 +657,16 @@ def ai_work():
       <div class="db-mats">{rest}</div>
     </div>
   </div>
-  <div class="older" aria-labelledby="older-art">
+  <section class="older" aria-labelledby="older-art">
     <p class="micro sec-label">Archive <span class="sec-dash" aria-hidden="true"></span> 2022–2023</p>
     <h3 class="h2" id="older-art">Older AI <em>art.</em></h3>
     <div class="body-measure"><p>Earlier generative pieces from 2022 and 2023, as they appeared in the site's AI art gallery.</p></div>
     <div class="older-grid">{older}</div>
-  </div>
+  </section>
 </section>"""
-    return page("/ai-work/", "AI Work — Terry Gates", "ai-work", main)
+    return page("/ai-work/", page_title("AI Work"), "ai-work", main,
+                "Generative AI work by Terry Gates since 2020: fashion stills, short AI film loops, "
+                "selected credits and the Distorted Beauty series.", "plate-01")
 
 
 CREDITS_ALL = [
@@ -698,7 +740,9 @@ def about():
   </div>
   {fig("lifestyle-20", "contact-fig", sizes="(min-width: 768px) 40vw, 84vw", speed="-0.15")}
 </section>"""
-    return page("/about/", "About and Contact — Terry Gates", "about", main)
+    return page("/about/", page_title("About and Contact"), "about", main,
+                "About Terry Gates, art director and photographer based in Las Vegas: "
+                "credits since 2010, selected clients and how to get in touch.", "studio-10")
 
 
 def tours_page():
@@ -737,7 +781,9 @@ def tours_page():
     {"".join(tiles)}
   </div>
 </section>"""
-    return page("/360/", "360 — Terry Gates", "360", main)
+    return page("/360/", page_title("360"), "360", main,
+                "Interactive 360-degree fashion campaigns by Terry Gates, "
+                "who shot the world's first 360-degree fashion advertising campaign in 2013.", "360-freetown")
 
 
 # GitHub Pages serves 404.html at whatever URL was missing, so page-relative paths only work when it is
@@ -760,7 +806,7 @@ def not_found():
     <ul class="jump micro"><li><a href="~/photography/">Photography</a></li><li><a href="~/ai-work/">AI Work</a></li><li><a href="~/360/">360</a></li><li><a href="~/about/">About</a></li></ul>
   </div>
 </section>"""
-    text = page("/", "Page not found — Terry Gates", "404", main)
+    text = page("/", page_title("Page not found"), "404", main, "That page doesn't exist. The link may be old or mistyped.")
     text = re.sub(r'<link rel="canonical"[^>]*>\n|<script>\(function\(\)\{var q=.*\n|<script src="[^"]*" defer></script>\n', "", text)
     return text.replace('<link rel="stylesheet" href="assets/paper.css">', NOT_FOUND_HEAD, 1)
 
