@@ -33,19 +33,28 @@
 
   // When a jump list wraps, tag its first and last row so paper.css can give each link a full
   // 44px tap area without one row's area covering the other's links.
+  // All lists are measured first, then all are marked, so layout is read once per call.
   function markRows() {
-    document.querySelectorAll('.jump').forEach(function (list) {
+    var lists = Array.prototype.map.call(document.querySelectorAll('.jump'), function (list) {
       var items = Array.prototype.slice.call(list.children);
-      var tops = items.map(function (li) { return li.offsetTop; });
+      return { items: items, tops: items.map(function (li) { return li.offsetTop; }) };
+    });
+    lists.forEach(function (list) {
+      var tops = list.tops;
       var first = Math.min.apply(null, tops), last = Math.max.apply(null, tops);
-      items.forEach(function (li, i) {
+      list.items.forEach(function (li, i) {
         if (first === last) delete li.dataset.row;
         else li.dataset.row = tops[i] === first ? 'first' : tops[i] === last ? 'last' : 'middle';
       });
     });
   }
   markRows();
-  addEventListener('resize', markRows);
+  var rowsQueued = false;
+  addEventListener('resize', function () {
+    if (rowsQueued) return;
+    rowsQueued = true;
+    requestAnimationFrame(function () { rowsQueued = false; markRows(); });
+  });
   if (document.fonts) document.fonts.ready.then(markRows);
 
   // The contact address is put together here so it never sits whole in a page's source.
@@ -188,6 +197,10 @@
     var progress = 0;
     var canvas = null;
     var drawQueued = false;
+    // The canvas size is measured once and again after each ScrollTrigger refresh (which follows every
+    // resize), not on every draw; drawn is the frame on the canvas, so an unchanged frame is not redrawn.
+    var measured = false;
+    var drawn = -1;
     var state = {
       failed: false,
       add: function (i, im) {
@@ -223,11 +236,18 @@
         canvas.dataset.loaded = loaded;
         img.parentNode.appendChild(canvas);
       }
-      var scale = Math.min(window.devicePixelRatio || 1, 2);
-      var w = Math.round(canvas.clientWidth * scale);
-      var h = Math.round(canvas.clientHeight * scale);
-      if (!w || !h) return;
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      if (!measured) {
+        var scale = Math.min(window.devicePixelRatio || 1, 2);
+        var cw = Math.round(canvas.clientWidth * scale);
+        var ch = Math.round(canvas.clientHeight * scale);
+        if (!cw || !ch) return;
+        measured = true;
+        // Resizing clears the canvas, so the frame must be drawn again.
+        if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; drawn = -1; }
+      }
+      if (i === drawn) return;
+      var w = canvas.width;
+      var h = canvas.height;
       // Cover-fit at the slot's focus, like the still's object-fit and object-position, so the frame
       // is cropped the same way as the poster.
       var im = images[i];
@@ -236,6 +256,7 @@
       var dh = im.naturalHeight * fit;
       canvas.getContext('2d').drawImage(im, (w - dw) * focus[0], (h - dh) * focus[1], dw, dh);
       canvas.dataset.frame = i;
+      drawn = i;
       fig.classList.add('slot-live');
     }
     function queueDraw() {
@@ -244,7 +265,8 @@
     function track(self) { progress = self.progress; queueDraw(); }
     // clamp() keeps the range on the page, so a slot already on screen at the top (a lead image) or
     // still on screen at the very bottom plays its whole clip.
-    var trigger = ScrollTrigger.create({ trigger: fig, start: 'clamp(top bottom)', end: 'clamp(bottom top)', onUpdate: track, onRefresh: track });
+    function refresh(self) { measured = false; track(self); }
+    var trigger = ScrollTrigger.create({ trigger: fig, start: 'clamp(top bottom)', end: 'clamp(bottom top)', onUpdate: track, onRefresh: refresh });
     function job(i) { return { slot: state, i: i, url: dir + 'f' + ('00' + (i + 1)).slice(-3) + '.webp' }; }
     function watch(margin, onEnter) {
       var io = new IntersectionObserver(function (entries) {
