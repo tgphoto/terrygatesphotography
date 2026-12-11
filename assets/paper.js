@@ -180,6 +180,7 @@
     var frames = slot.id in overrides ? overrides[slot.id] : slot.frames;
     if (!fig || !frames || slowNet || !('IntersectionObserver' in window)) return;
     var img = fig.querySelector('.slot-frame img');
+    var focus = slot.focus || [0.5, 0.5];
     var width = variantFor(fig.querySelector('.slot-frame').clientWidth, frames.variants);
     var dir = new URL(frames.dir + width + '/', siteRoot).href;
     var images = [];
@@ -227,12 +228,13 @@
       var h = Math.round(canvas.clientHeight * scale);
       if (!w || !h) return;
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      // Cover-fit, like the still's object-fit, so the frame lines up with the poster.
+      // Cover-fit at the slot's focus, like the still's object-fit and object-position, so the frame
+      // is cropped the same way as the poster.
       var im = images[i];
       var fit = Math.max(w / im.naturalWidth, h / im.naturalHeight);
       var dw = im.naturalWidth * fit;
       var dh = im.naturalHeight * fit;
-      canvas.getContext('2d').drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      canvas.getContext('2d').drawImage(im, (w - dw) * focus[0], (h - dh) * focus[1], dw, dh);
       canvas.dataset.frame = i;
       fig.classList.add('slot-live');
     }

@@ -4,9 +4,12 @@
 // "frames" points at the sequence made by tools/make_frames.py: "dir" is relative to the site root
 // with no leading slash, "count" is the number of frames, "variants" the widths on disk (the
 // player loads the smallest that covers the slot's displayed width). null keeps the still.
+// "focus" (optional, default the centre, 0.5 and 0.5) is the point of the picture, as x and y fractions
+// of its width and height, that stays in view when the slot is cropped: the build writes it as the still's
+// object-position and paper.js offsets the canvas frame by the same fractions, so the two crop alike.
 // The list between the brackets must stay plain JSON: tools/build_pages.py reads it to mark the slot photos.
 window.TG_SLOTS = [
-  {"id": "home-studio", "page": "home", "image": "studio-04", "frames": {"dir": "media/frames/home-studio/", "count": 36, "variants": [720, 1280]}},
+  {"id": "home-studio", "page": "home", "image": "studio-04", "focus": [0.5, 0.08], "frames": {"dir": "media/frames/home-studio/", "count": 36, "variants": [720, 1280]}},
   {"id": "home-lifestyle", "page": "home", "image": "lifestyle-23", "frames": {"dir": "media/frames/home-lifestyle/", "count": 36, "variants": [720, 1280]}},
   {"id": "photo-coral", "page": "photography", "image": "studio-11", "frames": {"dir": "media/frames/photo-coral/", "count": 24, "variants": [720, 1280]}},
   {"id": "photo-portrait", "page": "photography", "image": "studio-08", "frames": {"dir": "media/frames/photo-portrait/", "count": 36, "variants": [720, 1280]}},

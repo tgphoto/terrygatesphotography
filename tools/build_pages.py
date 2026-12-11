@@ -334,6 +334,9 @@ def mark_slots(current, main):
             raise SystemExit(f'slot {slot["id"]}: no figure with {slot["image"]} on {current}')
         fig_html = match.group(0)
         fig_html = fig_html.replace("<figure ", f'<figure data-slot="{slot["id"]}" ', 1)
+        if "focus" in slot:
+            fx, fy = slot["focus"]
+            fig_html = fig_html.replace("<img ", f'<img style="object-position:{fx * 100:g}% {fy * 100:g}%" ', 1)
         fig_html = re.sub(r"(<img [^>]*>)", r'<div class="slot-frame">\1</div>', fig_html, count=1)
         main = main[:match.start()] + fig_html + main[match.end():]
     return main
