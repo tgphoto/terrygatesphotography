@@ -449,6 +449,11 @@ def home():
     {''.join(plate(k) for k in ("plate-01", "plate-09", "plate-13"))}
   </div>
   <p class="more"><a class="link" href="~/ai-work/#distorted-beauty">See the series</a></p>
+</section>
+
+<section class="band wrap cta" aria-labelledby="cta-title">
+  <h2 class="display" id="cta-title">{lines("Have a shoot or", "a campaign in mind?")}</h2>
+  <a class="button" href="~/about/#contact">Get in touch</a>
 </section>"""
     return page("/", "Terry Gates — AI Creative Director, Art Director, Fashion and Beauty", "home", main)
 

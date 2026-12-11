@@ -285,6 +285,13 @@ h2[id], h3[id] { scroll-margin-top: 90px; }
   .contact-card { padding: 60px 50px; }
 }
 
+/* ---------- home: closing call to get in touch ---------- */
+.cta { display: grid; justify-items: center; gap: 36px; text-align: center; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 28px;
+  border: 1px solid var(--ink); font: 10.5px/1 var(--micro); letter-spacing: .15em; text-transform: uppercase;
+  text-decoration: none; transition: background-color .25s, color .25s; }
+.button:hover { background: var(--ink); color: var(--bg); }
+
 /* ---------- footer (pattern 6) ---------- */
 .site-footer { margin-top: var(--gap); padding-bottom: 30px; }
 .foot-grid { display: grid; gap: 30px; }
