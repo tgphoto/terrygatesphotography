@@ -70,7 +70,7 @@ h2[id], h3[id] { scroll-margin-top: 90px; }
 /* ---------- header ---------- */
 .site-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px;
   padding: 18px var(--gutter) 14px; border-bottom: 1px solid var(--hair); }
-.wordmark { font: 300 30px/1 var(--sans); letter-spacing: -.01em; text-decoration: none; }
+.wordmark { font: 400 30px/1 var(--serif); text-transform: uppercase; letter-spacing: .04em; text-decoration: none; }
 .nav ul { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .nav a { font: 10.5px/1.8 var(--micro); letter-spacing: .15em; text-transform: uppercase; text-decoration: none; }
 .nav a:hover { opacity: .55; }
@@ -81,7 +81,7 @@ h2[id], h3[id] { scroll-margin-top: 90px; }
 }
 @media (min-width: 768px) {
   .site-header { padding: 22px 36px 18px; }
-  .wordmark { font-size: 44px; }
+  .wordmark { font-size: 36px; }
 }
 
 /* ---------- tap targets: every small link gets a 44px-tall hit area; nothing moves ---------- */
@@ -288,7 +288,7 @@ h2[id], h3[id] { scroll-margin-top: 90px; }
 /* ---------- footer (pattern 6) ---------- */
 .site-footer { margin-top: var(--gap); padding-bottom: 30px; }
 .foot-grid { display: grid; gap: 30px; }
-.wordmark--small { font-size: 30px; }
+.wordmark--small { font-size: 24px; }
 .foot-thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 16px; max-width: 640px; }
 .fig--thumb img { aspect-ratio: 1; object-fit: cover; width: 100%; }
 .fig--thumb .cap { font-size: 9.5px; letter-spacing: .1em; }
