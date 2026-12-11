@@ -31,6 +31,12 @@ The redesigned 360 page (`360/index.html`) is built by `tools/build_pages.py` fr
 
 Each tile links straight to its tour page and opens it in a new tab. Never link the bare `https://terrygates360.com/`: its home page is broken. The grid fills evenly with a ninth tile, but none is planned.
 
+## Page titles, descriptions and share cards
+
+`tools/build_pages.py` writes each page's head: the title (`<page> — Terry Gates`; home keeps its tagline), a meta description, the canonical address, and the Open Graph and Twitter card tags. The share picture is the page's lead image at its largest web size, as an absolute address on terrygatesphotography.com. Change a description or share picture in that page's `page(...)` call, then rebuild.
+
+The icons are `favicon.svg`, with `favicon-32.png` and `apple-touch-icon.png` (180 pixels) made from it. After changing `favicon.svg`, run `python3 tools/make_icons.py`.
+
 ## Scroll-scrub slots
 
 Fourteen photos on the redesigned pages are slots, listed in `assets/slots.js`. Thirteen are scroll-scrubbed: their motion follows the scroll. Scrolling down plays it forward, scrolling back rewinds it, and stopping freezes it. `ai-pool` stays a still.
