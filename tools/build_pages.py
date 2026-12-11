@@ -379,16 +379,17 @@ def lead_fig(key):
 def home():
     collage = [
         # key, desktop x/top/width (% of box), phone x/top/width, classes, parallax, eager
-        ("studio-06", "--x:0%;--t:8%;--w:21%;--px:0%;--pt:0%;--pw:50%", "cap-top-p", "-0.6", True),
-        ("ai-14", "--x:15.5%;--t:0%;--w:10.5%;--px:8%;--pt:52%;--pw:40%", "cap-top-d cap-top-p", "-0.3", False),
-        ("studio-02", "--x:13%;--t:58%;--w:13%;--px:44%;--pt:63%;--pw:44%", "", "0.4", False),
-        ("studio-09", "--x:43%;--t:74%;--w:12%", "d-only", "0.3", False),
-        ("ai-05", "--x:72%;--t:20%;--w:17%;--px:42%;--pt:15%;--pw:50%", "", "-0.4", True),
-        ("ai-06", "--x:86%;--t:7%;--w:13.5%", "d-only cap-top-d", "0.5", False),
-        ("lifestyle-21", "--x:79%;--t:64%;--w:15%", "d-only", "0.2", False),
+        # Desktop figures are 1.4x their first size; x is rescaled as x*(100-w*1.4)/(100-w) to stay in the box.
+        ("studio-06", "--x:0%;--t:7.6%;--w:29.4%;--px:0%;--pt:0%;--pw:50%", "cap-top-p", "-0.6", True),
+        ("ai-14", "--x:14.77%;--t:0%;--w:14.7%;--px:8%;--pt:52%;--pw:40%", "cap-top-d cap-top-p", "-0.3", False),
+        ("studio-02", "--x:12.22%;--t:55.1%;--w:18.2%;--px:44%;--pt:63%;--pw:44%", "", "0.4", False),
+        ("studio-09", "--x:40.65%;--t:70.3%;--w:16.8%", "d-only", "0.3", False),
+        ("ai-05", "--x:66.1%;--t:19%;--w:23.8%;--px:42%;--pt:15%;--pw:50%", "", "-0.4", True),
+        ("ai-06", "--x:80.63%;--t:6.65%;--w:18.9%", "d-only cap-top-d", "0.5", False),
+        ("lifestyle-21", "--x:73.42%;--t:60.8%;--w:21%", "d-only", "0.2", False),
     ]
     figs = "".join(
-        fig(k, f"hero-fig {extra}", style, sizes="(min-width: 768px) 20vw, 48vw", eager=eager, speed=speed, deal=True)
+        fig(k, f"hero-fig {extra}", style, sizes="(min-width: 960px) 28vw, (min-width: 768px) 20vw, 48vw", eager=eager, speed=speed, deal=True)
         for k, style, extra, speed, eager in collage)
     main = f"""{lead(["Fashion and beauty,", "made with a camera", "and with machines."], lead_fig("studio-04"),
           copy_extra='<p class="micro">AI Creative Director · Art Director · Fashion and Beauty</p>')}

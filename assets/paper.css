@@ -115,9 +115,9 @@ h2[id], h3[id] { scroll-margin-top: 90px; }
 @media (min-width: 960px) {
   .cap-top-d > .cap { order: -1; margin: 0 0 7px; }
   .hero { padding-top: 70px; }
-  .collage { aspect-ratio: 1132 / 780; max-width: none; }
+  .collage { aspect-ratio: 1132 / 1250; max-width: none; }
   .hero-fig, .hero-fig.d-only { display: flex; left: var(--x); top: var(--t); width: var(--w); }
-  .hero-copy { top: 30%; left: 28.5%; right: 28.5%; }
+  .hero-copy { top: 36%; left: 28.5%; right: 28.5%; }
   .hero-title { font-size: clamp(40px, 3.9vw, 58px); }
 }
 .hero-fig:nth-child(2), .hero-fig:nth-child(6) { z-index: 2; }
