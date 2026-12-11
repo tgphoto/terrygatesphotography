@@ -137,7 +137,7 @@ for key, credit, title, alt in ARCHIVE_EXTRA:
     MEDIA[key] = (f"media/older/{key}.jpg", AI, f"{credit} — {title}", alt, None)
 
 # 360 tours, Gates's eight favourites in his order (PA, Dec 8, 10:56 AM). Titles and years come from
-# ai-portfolio/360/inventory.md; [client] and [year] mark facts no source gives. Posters are PA's
+# ai-portfolio/360/inventory.md; None marks a fact no source gives, and it is left out. Posters are PA's
 # stills from the scroll clips (Dec 8, 12:29 PM).
 TOURS = [
     # tour, client, title, year, note, alt
@@ -145,17 +145,17 @@ TOURS = [
      "models in patterned looks across a white-walled loft studio"),
     ("vsing", "Vogue Singapore", "Virtual Vanity", "2021", None,
      "models in red and pink looks in a bright studio dressed with Vogue graphics"),
-    ("vf", "Vanity Fair", "Hollywood", "[year]", None,
+    ("vf", "Vanity Fair", "Hollywood", None, None,
      "models in white and cream looks around a concrete loft staircase"),
-    ("smt", "[client]", "St Moritz", "[year]", None,
+    ("smt", None, "St Moritz", None, None,
      "models in pastel looks on a snowy rock ledge below jagged peaks"),
-    ("j360", "[client]", "J360", "[year]", None,
+    ("j360", None, "J360", None, None,
      "models in striped knits lounging in a wood-panelled room"),
     ("mf1", "Madame Figaro", None, "2016", None,
      "models in white looks in a white living room"),
-    ("anubis", "[client]", "Anubis", "[year]", None,
+    ("anubis", None, "Anubis", None, None,
      "models in dark coats on red desert rock carved with sphinx heads"),
-    ("10b", "[client]", "10B", "[year]", None,
+    ("10b", None, "10B", None, None,
      "models in black leather and lingerie in a gold-lit bar"),
 ]
 TOUR_URL = "https://terrygates360.com/{}/"
@@ -205,7 +205,7 @@ def fig(key, cls="", style="", sizes="(min-width: 768px) 30vw, 90vw", eager=Fals
         poster = rel[:-4] + ".jpg"
         pw, ph = Image.open(ROOT / poster).size
         loop = ('<span class="cap-loop"><i class="loop-dot" aria-hidden="true"></i>Loop</span>'
-                '<button class="loop-toggle" type="button" aria-pressed="false">Pause</button>')
+                '<button class="loop-toggle" type="button">Pause</button>')
         return (f'<figure class="fig fig--loop {cls}"{attrs}{data}>'
                 f'<div class="loop-frame"><video class="loop" muted loop playsinline preload="none" poster="~/{poster}" '
                 f'width="{pw}" height="{ph}" aria-label="{E(alt)}"><source src="~/{rel}" type="video/mp4"></video></div>'
@@ -626,12 +626,12 @@ def ai_work():
       <div class="db-mats">{rest}</div>
     </div>
   </div>
-  <div class="older" aria-labelledby="older-art">
+  <section class="older" aria-labelledby="older-art">
     <p class="micro sec-label">Archive <span class="sec-dash" aria-hidden="true"></span> 2022–2023</p>
     <h3 class="h2" id="older-art">Older AI <em>art.</em></h3>
     <div class="body-measure"><p>Earlier generative pieces from 2022 and 2023, as they appeared in the site's AI art gallery.</p></div>
     <div class="older-grid">{older}</div>
-  </div>
+  </section>
 </section>"""
     return page("/ai-work/", "AI Work — Terry Gates", "ai-work", main)
 

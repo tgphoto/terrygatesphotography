@@ -6,7 +6,6 @@
     btn.addEventListener('click', function () {
       var pause = !v.dataset.userPaused;
       if (pause) { v.dataset.userPaused = '1'; v.pause(); } else { delete v.dataset.userPaused; v.play().catch(function () {}); }
-      btn.setAttribute('aria-pressed', String(pause));
       btn.textContent = pause ? 'Play' : 'Pause';
     });
   }
@@ -109,12 +108,13 @@
   }
 
   // Captions fade in a beat after their photo, in small staggered batches.
-  gsap.set('.cap', { autoAlpha: 0, y: 6 });
+  // Opacity only, never visibility, so screen readers still reach captions and Pause buttons not yet shown.
+  gsap.set('.cap', { opacity: 0, y: 6 });
   ScrollTrigger.batch('.cap', {
     start: 'top 95%',
     once: true,
     onEnter: function (batch) {
-      gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power2.out', stagger: 0.06, delay: 0.2 });
+      gsap.to(batch, { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out', stagger: 0.06, delay: 0.2 });
     }
   });
 

@@ -96,7 +96,7 @@ PROBE = r"""
   out.figures = document.querySelectorAll('main figure').length;
   out.tags = [...document.querySelectorAll('.cap-tag')].map(t => t.textContent.trim());
   out.motionReady = document.documentElement.classList.contains('motion-ready');
-  out.hiddenCaps = [...document.querySelectorAll('.cap')].filter(c => getComputedStyle(c).visibility === 'hidden').length;
+  out.hiddenCaps = [...document.querySelectorAll('.cap')].filter(c => getComputedStyle(c).visibility === 'hidden' || getComputedStyle(c).opacity === '0').length;
   out.current = [...document.querySelectorAll('[aria-current="page"]')].map(a => a.getAttribute('href'));
   const nav = performance.getEntriesByType('navigation')[0];
   out.earlyFrames = performance.getEntriesByType('resource').filter(e => e.name.includes('/media/frames/') && e.startTime < nav.loadEventStart).length;

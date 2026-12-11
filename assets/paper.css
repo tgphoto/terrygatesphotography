@@ -310,8 +310,8 @@ h2[id], h3[id] { scroll-margin-top: 90px; }
 
 /* ---------- motion hooks: hidden state exists only while GSAP runs ---------- */
 html.motion .line > span,
-html.motion [data-deal],
-html.motion .cap { visibility: hidden; }
+html.motion [data-deal] { visibility: hidden; }
+html.motion .cap { opacity: 0; }
 
 /* 360: Freetown leads the page; under it a full-width tile, then a grid of six that fills every row */
 .tours-grid { display: grid; gap: 56px 24px; }

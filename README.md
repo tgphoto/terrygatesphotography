@@ -25,7 +25,7 @@ Example line for a lifestyle photograph:
 The redesigned 360 page (`360/index.html`) is built by `tools/build_pages.py` from its `TOURS` list.
 
 1. Save the tour's poster still as `media/360/360-<tour>.jpg`, where `<tour>` is the folder in the tour address (`https://terrygates360.com/<tour>/`).
-2. Add a line to `TOURS` in `tools/build_pages.py`: tour, client, title, year, an optional note, and a short description of the picture. Put `[client]` or `[year]` where no source gives the fact.
+2. Add a line to `TOURS` in `tools/build_pages.py`: tour, client, title, year, an optional note, and a short description of the picture. Put `None` where no source gives the fact; the page leaves it out.
 3. Make its scroll frames with `python3 tools/make_frames.py 360-<tour> <clip.mp4>` and add a slot to `assets/slots.js`: `{"id": "360-<tour>", "page": "360", "image": "360-<tour>", "frames": <the printed entry>}` (see "Scroll-scrub slots").
 4. Run `python3 tools/build_pages.py`.
 
