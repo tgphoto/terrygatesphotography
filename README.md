@@ -8,7 +8,7 @@ You will add one image file and one line in a list. You do not need to edit the 
 
 1. Save the photograph as a JPEG in the `photos` folder. Use the same kind of name as the files already there, such as `lifestyle-31.jpg`. Keep the long edge at 2000 pixels or under.
 2. Open `data/portfolio.json` in a text editor.
-3. Find the section that should show the photograph. The sections are `lifestyle`, `studio`, `360`, `event`, `3d`, and `ai`.
+3. Find the section that should show the photograph. The sections are `lifestyle`, `studio`, `360`, `event` and `ai`.
 4. Add one object at the end of that section's `photos` list. Copy the commas from the line above it.
 5. Save the file and refresh the site. The new photograph appears in that section.
 
