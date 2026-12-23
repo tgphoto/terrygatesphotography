@@ -15,11 +15,13 @@ From the repo root (`file://` does not work, the pages use `fetch`):
 
 ```bash
 PORT=8765
-lsof -nP -iTCP:$PORT -sTCP:LISTEN && echo "port taken, pick another"
-python3 -m http.server $PORT --bind 127.0.0.1
+if lsof -nP -iTCP:$PORT -sTCP:LISTEN; then echo "port taken, pick another"; else
+  python3 -m http.server $PORT --bind 127.0.0.1 >/dev/null 2>&1 &
+  echo "server PID $!"
+fi
 ```
 
-Run the server in the background and keep its task id or PID. Ready when `curl -s http://127.0.0.1:$PORT/ | grep '<title>'` prints the title. If anything looks off, confirm with `lsof` that the listener is your PID and runs from this checkout.
+Keep the PID. If your tool ends background processes when a command returns, run the server line as a background task instead. Ready when `curl -s http://127.0.0.1:$PORT/ | grep '<title>'` prints the title. If anything looks off, confirm with `lsof` that the listener is your PID and runs from this checkout.
 
 ## 2. Static check: data files and local links
 
@@ -56,17 +58,17 @@ Pass: `0 missing` and `node --check` exits 0.
 External links (tour URLs):
 
 ```bash
-python3 -c "import json;[print(t['url']) for t in json.load(open('data/360.json'))]" |
-  while read -r u; do echo "$(curl -sL -o /dev/null -m 20 -w '%{http_code}' "$u") $u"; done
+python3 -c "import json;[print(i, t['url']) for i, t in enumerate(json.load(open('data/360.json')))]" |
+  while read -r i u; do echo "$i $(curl -sL -o /dev/null -m 20 -w '%{http_code}' "$u")"; done
 ```
 
-Report any non-200. Instagram blocks scripted requests, so check that link's address by reading it.
+Report any non-200 by its index in `data/360.json`. Instagram blocks scripted requests, so check that link's address by reading it.
 
 ## 3. Browser check
 
 Use the browser tool you have (T3 `preview_*`, Cursor's browser, or Playwright). Load `/` and `/360/` at **1440x900** and **390x844**, four runs. Also load `/` at 800x900, which sits between the 700px and 900px breakpoints. Reload after each resize, because the scroll animations are set up on load. Start reading the console before the page loads.
 
-In each run, evaluate this once the page has rendered:
+In each run, wait for `.top-nav a` (home) or `.tour-tile` (360) to exist. If it has not appeared after 10 seconds, the run fails. Then evaluate:
 
 ```js
 (async () => {
@@ -85,7 +87,7 @@ In each run, evaluate this once the page has rendered:
     expected,
     images: images.length,
     broken: images.filter((i) => !i.naturalWidth).map((i) => i.getAttribute('src')),
-    deadAnchors: [...document.querySelectorAll('a[href^="#"]')].map((a) => a.hash).filter((h) => h && !document.querySelector(h)),
+    deadAnchors: [...document.querySelectorAll('a[href^="#"]')].map((a) => a.hash).filter((h) => h && !document.getElementById(h.slice(1))),
     overflowPx: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   };
 })();
@@ -98,7 +100,7 @@ Then look at the page. The numbers do not catch bad crops, overlaps or clipped t
 - Scroll top to bottom in viewport-sized steps and screenshot each. Scroll-pinned sections (hero, the horizontal Lifestyle strip above 700px) render wrong in a single full-page screenshot.
 - Faded words and half-revealed images mid-scroll are animation. Content still hidden after it has scrolled well into view is a bug.
 - At 390 and 800 wide: open Menu, confirm the links show, press Escape, confirm it closes. Open it again, follow a link, confirm it lands on that section.
-- At 1440 wide: every top-nav link lands on its section.
+- At 1440 wide: every top-nav link on `/` lands on its section. On `/360/`, the Home link opens the home page at the hero.
 - If CSS or motion changed, repeat with reduced motion emulated.
 
 ## 4. Redirects and 404
@@ -110,6 +112,6 @@ Only when those pages changed:
 
 ## 5. Evidence and cleanup
 
-Save screenshots outside the repo, or in `shots/` (gitignored). Report the commit SHA, each run's JSON, console errors, screenshot paths, and what you did not check. Stop only the server you started. Keep the screenshots.
+Save screenshots outside the repo, or in `shots/` (gitignored). They show client names and the contact address, so never commit them or attach them to a PR. Report the commit SHA, each run's JSON, console errors, screenshot paths, and what you did not check. Stop only the server you started. Keep the screenshots.
 
 A local pass does not prove the live site. After an approved merge, repeat section 3 on the published domain (in `CNAME`) once the Pages build finishes.
