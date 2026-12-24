@@ -82,8 +82,11 @@ In each run, wait for `.top-nav a` (home) or `.tour-tile` (360) to exist. If it 
   const images = [...document.images];
   images.forEach((i) => (i.loading = 'eager'));
   await Promise.all(images.map((i) => i.decode().catch(() => {})));
+  const pages = [...new Set([...document.links].filter((a) => a.origin === location.origin).map((a) => a.href.split('#')[0]))];
+  const found = await Promise.all(pages.map((u) => fetch(u).then((r) => r.ok, () => false)));
   return {
     width: innerWidth,
+    deadLinks: pages.filter((u, i) => !found[i]),
     expected,
     images: images.length,
     broken: images.filter((i) => !i.naturalWidth).map((i) => i.getAttribute('src')),
@@ -93,7 +96,7 @@ In each run, wait for `.top-nav a` (home) or `.tour-tile` (360) to exist. If it 
 })();
 ```
 
-Pass: `images` equals `expected`, `broken` and `deadAnchors` are empty, `overflowPx` is 0, and the console has no errors. A failed JSON load shows up only as a console error and a missing section.
+Pass: `images` equals `expected`, `broken`, `deadLinks` and `deadAnchors` are empty, `overflowPx` is 0, and the console has no errors. A failed JSON load shows up only as a console error and a missing section.
 
 Then look at the page. The numbers do not catch bad crops, overlaps or clipped text.
 
