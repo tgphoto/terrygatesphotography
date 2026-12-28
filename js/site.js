@@ -168,6 +168,12 @@
     var heading = document.createElement("h2");
     heading.textContent = section.title;
     opener.append(heading);
+    if (section.intro) {
+      var intro = document.createElement("p");
+      intro.className = "opener-intro";
+      intro.textContent = section.intro;
+      opener.append(intro);
+    }
     el.append(opener);
 
     var kind = treatments[section.id] || "grid";
