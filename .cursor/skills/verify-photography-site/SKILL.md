@@ -5,7 +5,7 @@ description: Visually verify this static photography site in a local preview (li
 
 # Verify the photography site
 
-This repo is public and `main` is the live site. Verify on a branch. Merging needs the owner's explicit go-live yes. Put no email address, price, client detail or venue in reports, commits or PRs.
+This repo is public and holds an older version of the site. The live domain is deployed separately (see `AGENTS.md`). Verify on a branch. Merging needs the owner's explicit go-live yes. Put no email address, price, client detail or venue in reports, commits or PRs.
 
 There is no build step, package manifest or test suite. Pages are static, and `js/site.js` renders `/` and `/360/` from `data/*.json`.
 
@@ -117,4 +117,4 @@ Only when those pages changed:
 
 Save screenshots outside the repo, or in `shots/` (gitignored). They show client names and the contact address, so never commit them or attach them to a PR. Report the commit SHA, each run's JSON, console errors, screenshot paths, and what you did not check. Stop only the server you started. Keep the screenshots.
 
-A local pass does not prove the live site. After an approved merge, repeat section 3 on the published domain (in `CNAME`) once the Pages build finishes.
+A local pass does not prove the live site, and merging this repo does not update it.
